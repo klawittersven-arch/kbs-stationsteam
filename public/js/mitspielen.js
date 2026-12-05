@@ -16,6 +16,7 @@ const computer = String(params.get('computer') || '').toLowerCase();
 const nurZuschauen = /^[a-z0-9]{8,24}$/.test(computer);
 let pid = nurZuschauen ? computer : store('stationsteam.pid');
 if (!nurZuschauen && (!pid || !/^[a-z0-9]{8,24}$/.test(pid))) { pid = randomId(16); store('stationsteam.pid', pid); }
+let netParams = null;   // „Ja, das bin ich“: wird auf die Kennung des vorhandenen Eintrags umgestellt
 if (nurZuschauen) document.body.classList.add('computer');
 
 let net = null, you = null, shown = '';
@@ -25,7 +26,7 @@ let S = null; // laufende Schicht { nr, key, pult, raf, gemeldet, zuletzt, offen
 const serverNow = () => net ? net.serverNow() : Date.now();
 function connect() {
   net = KNet({
-    code, params: { role: 'player', pid },
+    code, params: (netParams = { role: 'player', pid }),
     onMessage,
     onStatus: s => {
       netdot.dataset.s = s;
@@ -51,8 +52,13 @@ function onMessage(m) {
       store('stationsteam.name', null);
       show('kicked', '<div class="card"><h2>Abgemeldet</h2><p>Die Lehrkraft hat deinen Namen entfernt. Du kannst dich neu anmelden.</p><button class="big-btn" id="btnAgain">Neu anmelden</button></div>', () => { $('#btnAgain').onclick = () => location.reload(); });
       break;
+    case 'adopt':   // dieses Handy übernimmt den vorhandenen Eintrag (gleicher Name, „Ja, das bin ich“)
+      if (typeof m.pid === 'string' && /^[a-z0-9]{8,24}$/.test(m.pid)) { pid = m.pid; store('stationsteam.pid', pid); if (netParams) netParams.pid = pid; }
+      shown = '';
+      break;
     case 'error':
       if (m.why === 'bad-name') { const e = $('#joinErr'); if (e) { e.textContent = 'Bitte einen Vornamen (nur Buchstaben) und den ersten Buchstaben des Nachnamens eingeben.'; e.hidden = false; } }
+      else if (m.why === 'name-taken') nameFrage(m.name);
       else if (m.why === 'full') toast('Das Spiel ist voll (60 Personen).');
       else if (m.why === 'voll') { toast('Diese Station ist schon voll. Wähle eine andere!'); shown = ''; update(); }
       break;
@@ -154,6 +160,26 @@ function teamKarte() {
     <div class="card"><h3>So geht’s</h3>${SO_GEHTS}</div>`, wireLeave);
 }
 
+// Den Namen gibt es schon: dieselbe Person (anderes Handy, anderer Browser) – oder jemand anderes?
+let letzteEingabe = null;
+function nameFrage(name) {
+  const form = $('#joinForm'); if (!form || !letzteEingabe) return;
+  const alt = $('#nameFrage'); if (alt) alt.remove();
+  const err = $('#joinErr'); if (err) err.hidden = true;
+  const box = document.createElement('div');
+  box.id = 'nameFrage'; box.className = 'namensfrage';
+  box.innerHTML = `<p><b>„${esc(name)}“ spielt schon mit.</b> Bist du das – zum Beispiel auf einem anderen Handy oder in einem anderen Browser?</p>
+    <button type="button" class="big-btn" id="btnIchBins">Ja, das bin ich</button>
+    <button type="button" class="ghost-btn" id="btnAndere">Nein, ich bin jemand anderes</button>`;
+  form.insertBefore(box, form.querySelector('button[type="submit"]'));
+  $('#btnIchBins').onclick = () => { box.remove(); send({ t: 'join', ...letzteEingabe, ask: true, confirm: true }); };
+  $('#btnAndere').onclick = () => {
+    box.remove();
+    if (err) { err.textContent = 'Dann ergänze bitte den ersten Buchstaben deines Nachnamens.'; err.hidden = false; }
+    const i = $('#fInit'); if (i) i.focus();
+  };
+}
+
 function joinForm() {
   if (nurZuschauen) return show('nocpu', '<div class="card"><h2>Nicht gefunden</h2><p>Diesen Computer-Mitspieler gibt es nicht (mehr).</p></div>');
   if (shown === 'join') return;
@@ -165,7 +191,7 @@ function joinForm() {
     <form id="joinForm" class="settings" autocomplete="off">
       <div class="row">
         <div class="field grow"><label for="fFirst">Vorname</label><input id="fFirst" maxlength="16" required value="${esc(last.first || '')}" autocapitalize="words" enterkeyhint="next"></div>
-        <div class="field initial"><label for="fInit">Nachname</label><input id="fInit" maxlength="1" required value="${esc(last.initial || '')}" autocapitalize="characters" enterkeyhint="go" aria-label="Erster Buchstabe des Nachnamens"></div>
+        <div class="field initial"><label for="fInit">Nachname</label><input id="fInit" maxlength="1" value="${esc(last.initial || '')}" autocapitalize="characters" enterkeyhint="go" aria-label="Erster Buchstabe des Nachnamens"></div>
       </div>
       <p class="err" id="joinErr" hidden></p>
       <button class="big-btn" type="submit">Mitspielen</button>
@@ -176,7 +202,8 @@ function joinForm() {
       e.preventDefault();
       const first = f.value.trim(), initial = i.value.trim();
       store('stationsteam.name', { first, initial });
-      send({ t: 'join', first, initial });
+      letzteEingabe = { first, initial };
+      send({ t: 'join', first, initial, ask: true });
     };
   });
 }

@@ -590,3 +590,7 @@ body.testansicht{min-height:100vh;margin:0;display:flex;flex-direction:column;ba
 .evbox.kennbox .evtitel span{color:#ffe9c2}
 .evbox.kennbox .evchips{grid-column:1 / span 2}
 .evbox.kennbox .big-btn{grid-column:3;grid-row:1 / span 2;align-self:center}
+/* Gleicher Name schon im Spiel: „Bist du das?“ */
+.namensfrage{margin:12px 0;padding:12px 14px;border:2px solid var(--line,#888);border-radius:12px;background:rgba(255,255,255,.05)}
+.namensfrage p{margin:0 0 8px}
+.namensfrage .big-btn,.namensfrage .ghost-btn{display:block;width:100%;margin-top:8px}
