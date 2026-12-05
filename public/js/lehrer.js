@@ -238,7 +238,7 @@ function lobby() {
   $('#btnCpu').innerHTML = mitCpu ? 'Computer entfernen' : `<span class="cpuico">${symbol('robo')}</span> Testlauf allein`;
   $('#nameCount').textContent = ps.length ? `Angemeldet: ${ps.length}` : 'Angemeldet';
   $('#names').innerHTML = ps.length ? ps.map(p => `<span class="name ${p.online ? '' : 'off'} ${bekannt.has(p.pid) ? '' : 'neu'} ${p.bot ? 'cpu' : ''}">${cpu(p, esc(p.name))}<button class="x" data-pid="${esc(p.pid)}" title="${esc(p.name)} entfernen" aria-label="${esc(p.name)} entfernen">×</button></span>`).join('')
-    : '<p class="empty">Noch niemand da. Scannt den QR-Code und gebt euren Namen ein.</p>';
+    : '<p class="empty">Noch niemand da. Bitte den QR-Code scannen und den Namen eingeben.</p>';
   $('#names').classList.toggle('viele', ps.length > 16);
   ps.forEach(p => bekannt.add(p.pid));
   $('#names').querySelectorAll('.x').forEach(b => { b.onclick = () => send({ t: 'kick', pid: b.dataset.pid }); });
@@ -286,7 +286,7 @@ function wahl() {
     view.innerHTML = `<div class="tpage">
       <div class="shead">
         <div class="sinfo"><span class="schsym gross">${symbol('team')}</span><div><h2>Stationen wählen</h2>
-          <p>Wählt auf dem Handy eine Station mit euren <b>Sitznachbarn</b>. Ihr müsst euch gut hören können! Höchstens <b id="wMax"></b> Personen pro Station.</p></div></div>
+          <p>Wählen Sie auf dem Handy eine Station mit Ihren <b>Sitznachbarn</b>. Sie müssen sich gut hören können! Höchstens <b id="wMax"></b> Personen pro Station.</p></div></div>
         <div class="stimer" id="wTimer"></div>
         <canvas id="qrSmall" class="qr small" role="img" aria-label="QR-Code für Nachzügler"></canvas>
       </div>
@@ -344,7 +344,7 @@ function teams() {
     $('#btnGo').onclick = schichtStart;
   }
   const zug = room.teams.some(t => t.mitglieder.some(m => m.zugeteilt));
-  $('#tHint').innerHTML = (zug ? 'Wer mit <b>↪</b> markiert ist, wurde zugelost und setzt sich jetzt zu seiner Station. ' : 'Setzt euch nach Stationen zusammen! ') + 'Tauschen: erst einen Namen anklicken, dann die neue Station.';
+  $('#tHint').innerHTML = (zug ? 'Wer mit <b>↪</b> markiert ist, wurde zugelost und setzt sich jetzt zu seiner Station. ' : 'Setzen Sie sich nach Stationen zusammen! ') + 'Tauschen: erst einen Namen anklicken, dann die neue Station.';
   $('#tNach').textContent = room.teamModus === 'selbst' ? 'Wer jetzt noch dazukommt, wählt seine Station auf dem Handy.' : 'Wer jetzt noch dazukommt, landet automatisch in der kleinsten Station.';
   zeichneStationen($('#stgrid'), 0);
   ohneListe($('#ohne'), 'Noch ohne Station');
@@ -381,7 +381,7 @@ function schicht() {
       <div class="evbox kennbox" id="kennbox" hidden></div>
       <div class="evbox" id="evbox" hidden></div>
       <div class="stbars" id="stbars"></div>
-      <div class="tactions"><p class="hint grow"><span class="sym">${symbol('rufen')}</span> Ruft eure Aufgabe laut! Wer das passende Bedienelement hat, drückt es. Richtig: +2 Punkte, falscher Knopf: −1. <span class="ohnehint" id="ohneHint"></span></p>
+      <div class="tactions"><p class="hint grow"><span class="sym">${symbol('rufen')}</span> Rufen Sie Ihre Aufgabe laut! Wer das passende Bedienelement hat, drückt es. Richtig: +2 Punkte, falscher Knopf: −1. <span class="ohnehint" id="ohneHint"></span></p>
         <button class="ghost-btn" id="btnEnd">Schicht beenden</button></div>
     </div>`;
     drawQR($('#qrSmall'), joinUrl());
@@ -540,9 +540,9 @@ function uebergabe() {
       <div class="tcard">${tabelle(k, k)}</div>
       <div class="tcard"><h2>${room.knifflig.length ? 'Das war knifflig' : 'Kurze Übergabe'}</h2>
         ${room.knifflig.length ? `<p class="hint">Diese Situationen wurden verpasst. Was wäre richtig gewesen?</p>${kniffligListe(room.knifflig)}`
-          : `<ul class="impulse"><li>Was hat in eurer Station gut geklappt?</li><li>Wie habt ihr euch verständigt, als es laut wurde?</li><li>Was macht ihr in der nächsten Schicht anders?</li></ul>`}
+          : `<ul class="impulse"><li>Was hat in Ihrer Station gut geklappt?</li><li>Wie haben Sie sich verständigt, als es laut wurde?</li><li>Was machen Sie in der nächsten Schicht anders?</li></ul>`}
         <div class="next"><span class="schsym">${symbol(SCHICHT_SYMBOL[k + 1])}</span><div><b>${esc(next.name)}</b><p>${esc(schichtText(k + 1, sp.anweisungen, room.cfg.themen, sp.schwierigkeit))}</p>
-          ${a.anteil[k + 1] > a.anteil[k] ? '<p>Jetzt kommen mehr <b>Situationen</b>: Ruft sie laut und überlegt zusammen, was zu tun ist. Nach der Hälfte der Zeit erscheint ein Tipp.</p>' : ''}
+          ${a.anteil[k + 1] > a.anteil[k] ? '<p>Jetzt kommen mehr <b>Situationen</b>: Rufen Sie sie laut und überlegen Sie zusammen, was zu tun ist. Nach der Hälfte der Zeit erscheint ein Tipp.</p>' : ''}
           ${k === 0 && room.cfg.stoerungen === 'an' ? '<p><b>Neu: Störungen und Ereignisse.</b> Kaffee, Krümel oder Post-its auf dem Handy wegwischen bzw. wegtippen. Bei einem Ereignis (Rea-Alarm, Hygiene-Begehung, Stromausfall) macht die ganze Station mit: +10 %.</p>' : ''}</div></div>
       </div>
     </div>

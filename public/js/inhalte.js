@@ -213,18 +213,18 @@ export const PULT = [
 
 export const SITUATIONEN = [
   // ---------------------------------------------------------------- Pflegeprozess: Welcher Schritt ist das?
-  { text: 'Herr D. kommt neu auf Station. Du fragst nach seinen Gewohnheiten.', tun: ['Pflegeprozess: Informationssammlung'] },
-  { text: 'Du liest den Überleitungsbogen von Frau T. und sprichst mit ihrer Tochter.', tun: ['Pflegeprozess: Informationssammlung'] },
+  { text: 'Herr D. kommt neu auf Station. Sie fragen nach seinen Gewohnheiten.', tun: ['Pflegeprozess: Informationssammlung'] },
+  { text: 'Sie lesen den Überleitungsbogen von Frau T. und sprechen mit ihrer Tochter.', tun: ['Pflegeprozess: Informationssammlung'] },
   { text: 'Frau S. kann sich nicht allein waschen, den Oberkörper aber schon.', tun: ['Pflegeprozess: Probleme und Ressourcen erkennen'] },
   { text: 'Herr V. kann sich nicht allein anziehen. Er ist aber sehr motiviert.', tun: ['Pflegeprozess: Probleme und Ressourcen erkennen'] },
-  { text: 'Ihr legt fest: Herr P. geht in 5 Tagen allein bis zum Bad.', tun: ['Pflegeprozess: Pflegeziele festlegen'] },
-  { text: 'Du schreibst als Ziel auf: Frau R. isst bis Freitag wieder allein.', tun: ['Pflegeprozess: Pflegeziele festlegen'] },
-  { text: 'Du schreibst in den Plan: Frau R. bekommt täglich Hilfe beim Duschen.', tun: ['Pflegeprozess: Pflegemaßnahmen planen'] },
-  { text: 'Ihr plant: Frau L. bekommt jeden Morgen Hilfe beim Anziehen.', tun: ['Pflegeprozess: Pflegemaßnahmen planen'] },
-  { text: 'Du hilfst Herrn V. wie geplant beim Anziehen.', tun: ['Pflegeprozess: Pflege durchführen'] },
-  { text: 'Du hilfst Frau S. wie geplant beim Waschen der Beine.', tun: ['Pflegeprozess: Pflege durchführen'] },
-  { text: 'Du prüfst mit Frau K.: Kann sie wieder allein essen? Ist das Ziel erreicht?', tun: ['Pflegeprozess: Evaluation (Bewertung)'] },
-  { text: 'Nach einer Woche schaut ihr: Hat der Plan Herrn P. geholfen?', tun: ['Pflegeprozess: Evaluation (Bewertung)'] },
+  { text: 'Sie legen fest: Herr P. geht in 5 Tagen allein bis zum Bad.', tun: ['Pflegeprozess: Pflegeziele festlegen'] },
+  { text: 'Sie schreiben als Ziel auf: Frau R. isst bis Freitag wieder allein.', tun: ['Pflegeprozess: Pflegeziele festlegen'] },
+  { text: 'Sie schreiben in den Plan: Frau R. bekommt täglich Hilfe beim Duschen.', tun: ['Pflegeprozess: Pflegemaßnahmen planen'] },
+  { text: 'Sie planen: Frau L. bekommt jeden Morgen Hilfe beim Anziehen.', tun: ['Pflegeprozess: Pflegemaßnahmen planen'] },
+  { text: 'Sie helfen Herrn V. wie geplant beim Anziehen.', tun: ['Pflegeprozess: Pflege durchführen'] },
+  { text: 'Sie helfen Frau S. wie geplant beim Waschen der Beine.', tun: ['Pflegeprozess: Pflege durchführen'] },
+  { text: 'Sie prüfen mit Frau K.: Kann sie wieder allein essen? Ist das Ziel erreicht?', tun: ['Pflegeprozess: Evaluation (Bewertung)'] },
+  { text: 'Nach einer Woche prüfen Sie: Hat der Plan Herrn P. geholfen?', tun: ['Pflegeprozess: Evaluation (Bewertung)'] },
 
   // ---------------------------------------------------------------- Lagerung & Mobilisation
   { text: 'Frau K. hat starke Atemnot (Dyspnoe).', tun: ['Kopfteil: 60°', 'Kopfteil: 90°', 'SpO2 messen'] },
@@ -236,24 +236,24 @@ export const SITUATIONEN = [
   { text: 'Frau R. ist fit und möchte zum Essen nicht im Bett bleiben.', tun: ['Aufstehen: Stuhl'] },
   { text: 'Frau E. ist dement. Nachts ist sie verwirrt und findet die Toilette nicht.', tun: ['Licht: Nachtlicht'] },
   { text: 'Herr T. ist nachts unruhig und könnte aus dem Bett fallen.', tun: ['Betthöhe: ganz tief'] },
-  { text: 'Du willst Frau M. im Bett waschen und dabei deinen Rücken schonen.', tun: ['Betthöhe: Arbeitshöhe'] },
+  { text: 'Sie wollen Frau M. im Bett waschen und dabei Ihren Rücken schonen.', tun: ['Betthöhe: Arbeitshöhe'] },
   { text: 'Herr D. will gleich vom Bett in den Rollstuhl umsteigen.', tun: ['Rollstuhlbremse: fest'] },
   { text: 'Herr D. sitzt sicher im Rollstuhl und möchte zum Fenster gefahren werden.', tun: ['Rollstuhlbremse: gelöst'] },
-  { text: 'Im Zweibettzimmer willst du gleich Herrn Ü. waschen.', tun: ['Sichtschutz: aufgestellt'] },
+  { text: 'Im Zweibettzimmer wollen Sie gleich Herrn Ü. waschen.', tun: ['Sichtschutz: aufgestellt'] },
   { text: 'Die Luft im Zimmer ist stickig und verbraucht.', tun: ['Fenster: offen'] },
   { text: 'Herr Z. friert beim Waschen.', tun: ['Fenster: zu'] },
-  { text: 'Du verlässt das Zimmer. Frau C. darf nicht allein aufstehen.', tun: ['Sturzprophylaxe: Klingel in Reichweite legen'] },
+  { text: 'Sie verlassen das Zimmer. Frau C. darf nicht allein aufstehen.', tun: ['Sturzprophylaxe: Klingel in Reichweite legen'] },
   { text: 'Frau H. will barfuß über den glatten Flur laufen.', tun: ['Sturzprophylaxe: Stoppersocken anziehen'] },
   { text: 'Frau P. geht unsicher, will aber allein zur Toilette.', tun: ['Rollator holen', 'Sturzprophylaxe: Stoppersocken anziehen', 'Sturzprophylaxe: Gehtraining'] },
 
   // ---------------------------------------------------------------- Prophylaxen & Hygiene
-  { text: 'Du hast gerade die Handschuhe ausgezogen.', tun: ['Hände desinfizieren'] },
-  { text: 'Du kommst aus dem Zimmer von Herrn B. und gehst zur nächsten Patientin.', tun: ['Hände desinfizieren'] },
-  { text: 'Gleich wechselst du die Inkontinenzvorlage von Frau D.', tun: ['Handschuhe: an', 'Sichtschutz: aufgestellt'] },
-  { text: 'Herr F. hat MRSA. Du machst gleich bei ihm die Körperpflege.', tun: ['Schutzkittel: an', 'Handschuhe: an'] },
+  { text: 'Sie haben gerade die Handschuhe ausgezogen.', tun: ['Hände desinfizieren'] },
+  { text: 'Sie kommen aus dem Zimmer von Herrn B. und gehen zur nächsten Patientin.', tun: ['Hände desinfizieren'] },
+  { text: 'Gleich wechseln Sie die Inkontinenzvorlage von Frau D.', tun: ['Handschuhe: an', 'Sichtschutz: aufgestellt'] },
+  { text: 'Herr F. hat MRSA. Sie machen gleich bei ihm die Körperpflege.', tun: ['Schutzkittel: an', 'Handschuhe: an'] },
   { text: 'Frau G. hat Grippe (Influenza) und hustet stark.', tun: ['Maske: auf'] },
   { text: 'Auf dem Nachttisch von Herrn W. ist Blut.', tun: ['Nachttisch desinfizieren', 'Handschuhe: an'] },
-  { text: 'Du hast Blutzucker gemessen. Wohin mit der benutzten Lanzette?', tun: ['Kanülenabwurf'] },
+  { text: 'Sie haben Blutzucker gemessen. Wohin mit der benutzten Lanzette?', tun: ['Kanülenabwurf'] },
   // Prophylaxen: Hier zählt die richtige Maßnahme, die Zahl ist egal ('Pneumonieprophylaxe: Atemtrainer' = jede Anzahl)
   { text: 'Herr M. liegt nach der Bauch-OP viel im Bett und atmet nur flach.', tun: ['Pneumonieprophylaxe: Atemtrainer', 'Pneumonieprophylaxe: Atemstimulierende Einreibung', 'Aufstehen: Bettkante', 'Kopfteil: 45°', 'Kopfteil: 60°'] },
   { text: 'Frau W. wurde an der Hüfte operiert. Sie hat ein hohes Thromboserisiko.', tun: ['Thromboseprophylaxe: Kompressionsstrümpfe anziehen', 'Thromboseprophylaxe: Fußgymnastik', 'Thromboseprophylaxe: Bettfahrrad'] },
@@ -306,11 +306,11 @@ export const SITUATIONEN = [
 
   // ---------------------------------------------------------------- Notfälle & Erste Hilfe
   { text: 'Herr W. liegt im Flur auf dem Boden und bewegt sich nicht.', tun: ['Bewusstsein prüfen'] },
-  { text: 'Frau N. ist bewusstlos. Du willst prüfen, ob sie atmet.', tun: ['Kopf überstrecken'] },
+  { text: 'Frau N. ist bewusstlos. Sie wollen prüfen, ob sie atmet.', tun: ['Kopf überstrecken'] },
   { text: 'Frau B. ist bewusstlos, atmet aber normal.', tun: ['Stabile Seitenlage'] },
   { text: 'Herr U. reagiert nicht und atmet nicht normal.', tun: ['Notruf absetzen', 'Herzdruckmassage', 'Notfallklingel'] },
   { text: 'Der Notruf ist abgesetzt. Frau X. atmet weiterhin nicht.', tun: ['Herzdruckmassage', 'AED holen'] },
-  { text: 'Frau Y. ist im Bad gestürzt. Du brauchst sofort Hilfe vom Team.', tun: ['Notfallklingel', 'Notruf absetzen'] },
+  { text: 'Frau Y. ist im Bad gestürzt. Sie brauchen sofort Hilfe vom Team.', tun: ['Notfallklingel', 'Notruf absetzen'] },
   { text: 'Der Blutzucker von Herrn D. ist 45 mg/dl. Er ist wach und kann schlucken.', tun: ['Traubenzucker geben'] },
   { text: 'Frau S. wird nach der Blutabnahme kreidebleich und fühlt sich schwach.', tun: ['Beine hochlagern', 'Fußteil: 30°'] },
   { text: 'Herr V. hat sich am Unterarm geschnitten. Es blutet stark.', tun: ['Druck auf die Wunde', 'Druckverband anlegen', 'Handschuhe: an'] },
@@ -320,21 +320,21 @@ export const SITUATIONEN = [
 
   // ---------------------------------------------------------------- Kommunikation (KB2): Welche Form? Welches Thema?
   // Information
-  { text: 'Herr P. fragt, wann er seine neuen Tabletten nehmen soll. Du sagst es ihm kurz.', tun: ['Information: Medikamente'] },
-  { text: 'Du gibst Frau L. ein Infoblatt mit Tipps gegen Stürze zu Hause.', tun: ['Information: Sturzprophylaxe'] },
-  { text: 'Frau K. hat COPD. Du gibst ihr ein Infoblatt über Lungensport.', tun: ['Information: COPD'] },
+  { text: 'Herr P. fragt, wann er seine neuen Tabletten nehmen soll. Sie sagen es ihm kurz.', tun: ['Information: Medikamente'] },
+  { text: 'Sie geben Frau L. ein Infoblatt mit Tipps gegen Stürze zu Hause.', tun: ['Information: Sturzprophylaxe'] },
+  { text: 'Frau K. hat COPD. Sie geben ihr ein Infoblatt über Lungensport.', tun: ['Information: COPD'] },
   // Anleitung
-  { text: 'Frau M. hat neu Diabetes. Du zeigst ihr, wie sie Insulin spritzt, und sie übt es selbst.', tun: ['Anleitung: Diabetes'] },
-  { text: 'Herr C. (COPD): Du zeigst ihm sein Spray (Dosieraerosol), und er probiert es aus.', tun: ['Anleitung: COPD'] },
-  { text: 'Frau R. soll mit Gehstützen gehen. Du machst es vor, und sie übt mit dir auf dem Flur.', tun: ['Anleitung: Mobilisation'] },
+  { text: 'Frau M. hat neu Diabetes. Sie zeigen ihr, wie sie Insulin spritzt, und sie übt es selbst.', tun: ['Anleitung: Diabetes'] },
+  { text: 'Herr C. (COPD): Sie zeigen ihm sein Spray (Dosieraerosol), und er probiert es aus.', tun: ['Anleitung: COPD'] },
+  { text: 'Frau R. soll mit Gehstützen gehen. Sie machen es vor, und sie übt mit Ihnen auf dem Flur.', tun: ['Anleitung: Mobilisation'] },
   // Schulung
   { text: 'Herr D. besucht mit fünf anderen einen Diabetes-Kurs: vier Termine mit festem Plan.', tun: ['Schulung: Diabetes'] },
   { text: 'Eine Gruppe lernt an drei geplanten Terminen gesunde Ernährung bei Herzschwäche.', tun: ['Schulung: Ernährung'] },
   { text: 'Kurs über mehrere Wochen: Seniorinnen trainieren Kraft und Gleichgewicht gegen Stürze.', tun: ['Schulung: Sturzprophylaxe'] },
   // Beratung
-  { text: 'Frau S. möchte abnehmen. Ihr sprecht über Möglichkeiten. Sie entscheidet selbst.', tun: ['Beratung: Ernährung'] },
-  { text: 'Herr T. überlegt: Rollator oder Rollstuhl für zu Hause? Ihr wägt gemeinsam ab.', tun: ['Beratung: Mobilisation'] },
-  { text: 'Frau E.: Tabletten selbst richten oder Pflegedienst? Ihr sprecht ergebnisoffen darüber.', tun: ['Beratung: Medikamente'] },
+  { text: 'Frau S. möchte abnehmen. Sie besprechen Möglichkeiten. Frau S. entscheidet selbst.', tun: ['Beratung: Ernährung'] },
+  { text: 'Herr T. überlegt: Rollator oder Rollstuhl für zu Hause? Sie wägen gemeinsam ab.', tun: ['Beratung: Mobilisation'] },
+  { text: 'Frau E.: Tabletten selbst richten oder Pflegedienst? Sie sprechen ergebnisoffen darüber.', tun: ['Beratung: Medikamente'] },
 ];
 
 /*

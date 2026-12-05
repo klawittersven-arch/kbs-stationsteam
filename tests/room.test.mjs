@@ -1489,7 +1489,7 @@ test('Leicht: steigt sanft an wie Sehr leicht (Anweisungen nacheinander), mit Ke
   assert.ok(!schichtText(2, 'befehle', null, 'mittel').includes('nach der anderen'), 'Mittel: alle gleichzeitig');
 });
 
-test('Vorname reicht; gleicher Name → „Bist du das?“, „Ja“ übernimmt den Eintrag', async () => {
+test('Vorname reicht; gleicher Name → „Sind Sie das?“, „Ja“ übernimmt den Eintrag', async () => {
   const R = makeRoom();
   const T = R.conn();
   await R.logic.open(T, { code: 'ABCDE', role: 'teacher', key: 'k'.repeat(20) });

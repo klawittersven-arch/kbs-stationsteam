@@ -46,7 +46,7 @@ function menue(ergebnis) {
     <div class="card">
       ${ergebnis ? '' : `<div class="logo">${LOGO}</div>`}
       <h2>${ergebnis ? 'Nochmal?' : 'Alle Hände voll!'}</h2>
-      ${ergebnis ? '' : '<p>Im Klassenspiel rufst du deinem Team Aufgaben zu, und wer den passenden Knopf hat, drückt ihn. <b>Hier übst du allein:</b> Alle Knöpfe liegen auf deinem Handy.</p>'}
+      ${ergebnis ? '' : '<p>Im Klassenspiel rufen Sie Ihrem Team Aufgaben zu, und wer den passenden Knopf hat, drückt ihn. <b>Hier üben Sie allein:</b> Alle Knöpfe liegen auf Ihrem Handy.</p>'}
       <div class="settings">
         <div><div class="lbl">Schwierigkeit</div>${seg('schwierigkeit', Object.entries(SCHWIERIGKEIT).map(([k, v]) => [k, v.name]), einst.schwierigkeit)}<p class="hint" id="stufeText">${esc(stufe(einst.schwierigkeit).kurz)}</p></div>
         <div><div class="lbl">Aufgaben</div>${seg('modus', Object.entries(MODI).map(([k, v]) => [k, v.name]), einst.modus)}<p class="hint" id="modusText">${esc(MODI[einst.modus].kurz)}</p></div>
@@ -55,7 +55,7 @@ function menue(ergebnis) {
         <div><div class="lbl">Ausbildungsjahr (Medikamente)</div>${seg('medAJ', Object.entries(MED_AJ), einst.medAJ)}</div>
         <div><div class="lbl">Assessment</div>${seg('assessment', Object.entries(ASSESS_WAHL).map(([k, v]) => [k, v.name + ': ' + v.kurz]), einst.assessment)}</div>
       </div>
-      <p class="hint" id="rekord">${rekord ? `Dein Rekord hier: <b>${rekord} Punkte</b>` : 'Noch kein Rekord mit diesen Einstellungen.'}</p>
+      <p class="hint" id="rekord">${rekord ? `Ihr Rekord hier: <b>${rekord} Punkte</b>` : 'Noch kein Rekord mit diesen Einstellungen.'}</p>
       <button class="big-btn" id="btnGo">Los geht’s!</button>
     </div>
     <div class="card"><h3>Zum Nachlesen: alle Situationen</h3>
@@ -69,7 +69,7 @@ function menue(ergebnis) {
         ${ASSESSMENTS.map(a => `<li><span><b>${esc(a.name)}</b> (${esc(a.wofuer)})</span><span>${a.einordnung.map(([n, v, b]) => `${v}–${b}: ${esc(n)}`).join('<br>')}</span></li>`).join('')}</ul>
         <p class="hint">Die Grenzwerte sind Übungsbeispiele.</p></details>
     </div>
-    <div class="card"><p>Mit der ganzen Klasse spielen? Die Lehrkraft öffnet <b>${esc(location.host)}/lehrer</b> am Beamer, ihr scannt den QR-Code.</p></div>
+    <div class="card"><p>Mit der ganzen Klasse spielen? Die Lehrkraft öffnet <b>${esc(location.host)}/lehrer</b> am Beamer, Sie scannen den QR-Code.</p></div>
     <p class="foot">© 2026 Sven Klawitter · Alle Grafiken sind eigene Zeichnungen.</p>`;
   $('#panel').querySelectorAll('.seg[data-name="modus"] button, .seg[data-name="dauer"] button, .seg[data-name="medAJ"] button, .seg[data-name="assessment"] button, .seg[data-name="schwierigkeit"] button').forEach(b => {
     b.onclick = () => {
@@ -80,7 +80,7 @@ function menue(ergebnis) {
       $('#modusText').textContent = MODI[einst.modus].kurz;
       $('#stufeText').textContent = stufe(einst.schwierigkeit).kurz;
       const rek = store(rekordKey()) || 0;
-      $('#rekord').innerHTML = rek ? `Dein Rekord hier: <b>${rek} Punkte</b>` : 'Noch kein Rekord mit diesen Einstellungen.';
+      $('#rekord').innerHTML = rek ? `Ihr Rekord hier: <b>${rek} Punkte</b>` : 'Noch kein Rekord mit diesen Einstellungen.';
     };
   });
   $('#panel').querySelectorAll('.seg[data-name="themen"] button').forEach(b => {
@@ -237,9 +237,9 @@ function ende() {
       <h2>${neu ? 'Neuer Rekord! 🎉' : 'Geschafft!'}</h2>
       <div class="bigstat"><b>${G.punkte}</b><span>Punkte</span></div>
       <p><b>${G.ok}</b> richtig · <b>${G.vp}</b> verpasst · <b>${G.fg}</b> falsche Knöpfe</p>
-      ${!neu && alt ? `<p class="hint">Dein Rekord: ${alt} Punkte</p>` : ''}
+      ${!neu && alt ? `<p class="hint">Ihr Rekord: ${alt} Punkte</p>` : ''}
     </div>
-    ${G.verpasst.length ? `<div class="card"><h3>Diese Situationen hast du verpasst</h3><ul class="loesungen">${G.verpasst.map(v => `<li><span>${esc(v.text)}</span><b>→ ${esc(v.loesung)}</b></li>`).join('')}</ul></div>` : ''}`;
+    ${G.verpasst.length ? `<div class="card"><h3>Diese Situationen haben Sie verpasst</h3><ul class="loesungen">${G.verpasst.map(v => `<li><span>${esc(v.text)}</span><b>→ ${esc(v.loesung)}</b></li>`).join('')}</ul></div>` : ''}`;
   menue(erg);
   window.scrollTo(0, 0);
 }

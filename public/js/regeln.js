@@ -78,9 +78,9 @@ export const STANDARD_CFG = { groesse: 4, dauer: 120, schwierigkeit: 'ultraleich
 // ---------------------------------------------------------------- Störungen und Ereignisse (ab dem Spätdienst)
 // Störung: liegt auf 1–2 Elementen eines Handys und muss erst weg, bevor man sie bedienen kann
 export const STOERUNGEN = {
-  kaffee: { name: 'Kaffee verschüttet!', kurz: 'Wisch den Fleck weg!' },
-  postit: { name: 'Post-it-Flut!', kurz: 'Tipp die Zettel weg!' },
-  kruemel: { name: 'Kuchenkrümel!', kurz: 'Wisch die Krümel weg!' },
+  kaffee: { name: 'Kaffee verschüttet!', kurz: 'Fleck wegwischen!' },
+  postit: { name: 'Post-it-Flut!', kurz: 'Zettel wegtippen!' },
+  kruemel: { name: 'Kuchenkrümel!', kurz: 'Krümel wegwischen!' },
 };
 export const STOER_ABSTAND = [30000, 60000]; // pro Station alle 30–60 Sekunden eine Störung auf einem Handy
 // Ereignis: alle machen gleichzeitig mit. Schafft es die ganze Station, gibt es einen Bonus

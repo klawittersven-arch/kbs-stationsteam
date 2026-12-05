@@ -30,9 +30,9 @@ function zeichne(room) {
   const bots = room.players.filter(p => p.bot);
   if (!bots.length) {
     hinweis.textContent = 'Noch keine Computer-Mitspieler.';
-    return karte(`<h2>Noch keine Computer-Mitspieler</h2><p>Klicke am Beamer in der Anmeldung auf <b>„Testlauf allein“</b>. Dann erscheinen hier ihre drei Handys.</p>`);
+    return karte(`<h2>Noch keine Computer-Mitspieler</h2><p>Klicken Sie am Beamer in der Anmeldung auf <b>„Testlauf allein“</b>. Dann erscheinen hier ihre drei Handys.</p>`);
   }
-  hinweis.innerHTML = 'Was oben auf diesen Handys steht, rufen die Computer-Mitspieler. <b>Führe es auf deinem Handy aus!</b> Deine eigenen Anweisungen erledigen sie von selbst.';
+  hinweis.innerHTML = 'Was oben auf diesen Handys steht, rufen die Computer-Mitspieler. <b>Führen Sie es auf Ihrem Handy aus!</b> Ihre eigenen Anweisungen erledigen sie von selbst.';
   const key = room.code + ':' + bots.map(p => p.pid).join(',');
   if (key !== schluessel) {
     schluessel = key;
@@ -52,14 +52,14 @@ function zeichne(room) {
 }
 
 if (!sess || !sess.code || !sess.key) {
-  karte('<h2>Erst die Lehrer-Seite öffnen</h2><p>Öffne am Laptop die Seite <b>/lehrer</b> und klicke dort in der Anmeldung auf <b>„Testlauf allein“</b>.</p>');
+  karte('<h2>Erst die Lehrer-Seite öffnen</h2><p>Öffnen Sie am Laptop die Seite <b>/lehrer</b> und klicken Sie dort in der Anmeldung auf <b>„Testlauf allein“</b>.</p>');
 } else {
   const net = KNet({
     code: sess.code, params: { role: 'teacher', key: sess.key },
     onMessage: m => { if (m.t === 'room') zeichne(m); else if (m.t === 'ended') karte('<h2>Sitzung beendet</h2><p>Die Sitzung am Beamer wurde beendet.</p>'); },
     onStatus: s => {
       $('#netdot').dataset.s = s;
-      if (s === 'offline' && net.stopped) karte('<h2>Keine Verbindung</h2><p>Die Sitzung am Beamer gibt es nicht mehr. Lade die Lehrer-Seite neu und klicke noch einmal auf „Testlauf allein“.</p>');
+      if (s === 'offline' && net.stopped) karte('<h2>Keine Verbindung</h2><p>Die Sitzung am Beamer gibt es nicht mehr. Laden Sie die Lehrer-Seite neu und klicken Sie noch einmal auf „Testlauf allein“.</p>');
     },
   });
   net.open();

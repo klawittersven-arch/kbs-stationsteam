@@ -32,7 +32,7 @@ function connect() {
       netdot.dataset.s = s;
       if (s === 'offline' && net.stopped) {
         stopSchicht();
-        if (net.stopped === 'no-room') show('noroom', `<div class="card"><h2>Raum nicht gefunden</h2><p>Zum Code <b>${esc(code)}</b> gibt es gerade kein Spiel. Ist die Lehrer-Seite am Beamer geöffnet? Scanne den QR-Code noch einmal.</p><button class="big-btn" id="btnRetry">Nochmal versuchen</button></div>`, () => { $('#btnRetry').onclick = () => location.reload(); });
+        if (net.stopped === 'no-room') show('noroom', `<div class="card"><h2>Raum nicht gefunden</h2><p>Zum Code <b>${esc(code)}</b> gibt es gerade kein Spiel. Ist die Lehrer-Seite am Beamer geöffnet? Scannen Sie den QR-Code noch einmal.</p><button class="big-btn" id="btnRetry">Nochmal versuchen</button></div>`, () => { $('#btnRetry').onclick = () => location.reload(); });
         else if (net.stopped === 'ended') show('ended', '<div class="card"><h2>Das Spiel ist beendet</h2><p>Die Lehrkraft hat die Sitzung geschlossen. Danke fürs Mitspielen!</p></div>');
       }
     },
@@ -50,7 +50,7 @@ function onMessage(m) {
       you = null; stopSchicht();
       if (nurZuschauen) { show('kicked', '<div class="card"><h2>Entfernt</h2><p>Dieser Computer-Mitspieler wurde entfernt.</p></div>'); break; }
       store('stationsteam.name', null);
-      show('kicked', '<div class="card"><h2>Abgemeldet</h2><p>Die Lehrkraft hat deinen Namen entfernt. Du kannst dich neu anmelden.</p><button class="big-btn" id="btnAgain">Neu anmelden</button></div>', () => { $('#btnAgain').onclick = () => location.reload(); });
+      show('kicked', '<div class="card"><h2>Abgemeldet</h2><p>Die Lehrkraft hat Ihren Namen entfernt. Sie können sich neu anmelden.</p><button class="big-btn" id="btnAgain">Neu anmelden</button></div>', () => { $('#btnAgain').onclick = () => location.reload(); });
       break;
     case 'adopt':   // dieses Handy übernimmt den vorhandenen Eintrag (gleicher Name, „Ja, das bin ich“)
       if (typeof m.pid === 'string' && /^[a-z0-9]{8,24}$/.test(m.pid)) { pid = m.pid; store('stationsteam.pid', pid); if (netParams) netParams.pid = pid; }
@@ -60,7 +60,7 @@ function onMessage(m) {
       if (m.why === 'bad-name') { const e = $('#joinErr'); if (e) { e.textContent = 'Bitte einen Vornamen (nur Buchstaben) und den ersten Buchstaben des Nachnamens eingeben.'; e.hidden = false; } }
       else if (m.why === 'name-taken') nameFrage(m.name);
       else if (m.why === 'full') toast('Das Spiel ist voll (60 Personen).');
-      else if (m.why === 'voll') { toast('Diese Station ist schon voll. Wähle eine andere!'); shown = ''; update(); }
+      else if (m.why === 'voll') { toast('Diese Station ist schon voll. Bitte eine andere wählen!'); shown = ''; update(); }
       break;
   }
 }
@@ -93,14 +93,14 @@ function update() {
 
 function warteKarte(name) {
   return `<div class="card"><p class="eyebrow">Hallo ${esc(name)}!</p><h2>Gleich geht’s los</h2>
-    <p>Die Lehrkraft bildet gleich die <b>Stationen</b> (Teams). Dann siehst du hier, mit wem du zusammen spielst.</p><div class="waitdots"><i></i><i></i><i></i></div>
+    <p>Die Lehrkraft bildet gleich die <b>Stationen</b> (Teams). Dann sehen Sie hier, mit wem Sie zusammen spielen.</p><div class="waitdots"><i></i><i></i><i></i></div>
     <button class="ghost-btn" id="btnLeave">Nicht ${esc(name)}? Namen ändern</button></div>
     <div class="card"><h3>So geht’s</h3>${SO_GEHTS}</div>`;
 }
 function wireLeave() { const b = $('#btnLeave'); if (b) b.onclick = () => { store('stationsteam.name', null); send({ t: 'leave' }); shown = ''; }; }
 
 function mitgliederListe(t) {
-  return `<ul class="mitglieder">${t.mitglieder.map(m => `<li class="${m.online ? '' : 'off'} ${m.ich ? 'ich' : ''}">${esc(m.name)}${m.ich ? ' <small>(du)</small>' : ''}</li>`).join('')}</ul>`;
+  return `<ul class="mitglieder">${t.mitglieder.map(m => `<li class="${m.online ? '' : 'off'} ${m.ich ? 'ich' : ''}">${esc(m.name)}${m.ich ? ' <small>(Sie)</small>' : ''}</li>`).join('')}</ul>`;
 }
 // ---------------------------------------------------------------- Station selbst wählen
 let wahlUhrT = 0, wahlGemeldet = 0;
@@ -111,13 +111,13 @@ function wahlKarte() {
   if (shown !== key) {
     show(key, `<div class="card wahlkarte">
       <p class="eyebrow">Hallo ${esc(me.name)}!</p>
-      <h2>${meine ? `Du bist in<span class="stname">${esc(meine.name)}</span>` : 'Wähle deine Station'}</h2>
-      <p>${w.endAt ? 'Wählt eine Station mit euren <b>Sitznachbarn</b>. Ihr müsst euch gut hören können!' : 'Das Spiel läuft schon. Wähle die Station, bei der du sitzt.'} Höchstens <b>${w.max}</b> Personen pro Station.</p>
+      <h2>${meine ? `Sie sind in<span class="stname">${esc(meine.name)}</span>` : 'Wählen Sie Ihre Station'}</h2>
+      <p>${w.endAt ? 'Wählen Sie eine Station mit Ihren <b>Sitznachbarn</b>. Sie müssen sich gut hören können!' : 'Das Spiel läuft schon. Wählen Sie die Station, bei der Sie sitzen.'} Höchstens <b>${w.max}</b> Personen pro Station.</p>
       ${w.endAt ? '<div class="wahluhr" id="wahlUhr"></div>' : ''}
       <div class="stwahl">${w.stationen.map(x => `<button type="button" class="stbtn ${x.i === w.meine ? 'mein' : ''}" data-i="${x.i}" style="--station:${stationFarbe(x.s)}" ${x.voll ? 'disabled' : ''}>
           <span class="stk"><span class="dot"></span><b>${esc(x.name.replace(/^Station /, ''))}</b><small>${x.voll ? 'voll' : x.namen.length + ' / ' + w.max}</small></span>
           <span class="nm">${x.namen.length ? x.namen.map(esc).join(', ') : 'noch leer'}</span></button>`).join('')}</div>
-      <p class="hint">${w.endAt ? (meine ? 'Du kannst noch wechseln, bis die Zeit um ist.' : 'Wer bis zum Ende keine Station gewählt hat, wird zugelost.') : ''}</p>
+      <p class="hint">${w.endAt ? (meine ? 'Sie können noch wechseln, bis die Zeit um ist.' : 'Wer bis zum Ende keine Station gewählt hat, wird zugelost.') : ''}</p>
       ${w.endAt ? `<button class="ghost-btn" id="btnLeave">Nicht ${esc(me.name)}? Namen ändern</button>` : ''}
     </div>`, () => {
       panel.querySelectorAll('.stbtn').forEach(b => {
@@ -151,10 +151,10 @@ function teamKarte() {
   const gewaehlt = t.mitglieder.filter(m => !m.ich && !m.zugeteilt).map(m => esc(m.name));
   show('team:' + t.i + ':' + me.zugeteilt + ':' + t.mitglieder.map(m => m.name + m.online + m.zugeteilt).join(','), `<div class="card stationkarte">
       <p class="eyebrow">Hallo ${esc(me.name)}!</p>
-      <h2>Du bist in<span class="stname">${esc(t.name)}</span></h2>
+      <h2>Sie sind in<span class="stname">${esc(t.name)}</span></h2>
       ${mitgliederListe(t)}
-      ${me.zugeteilt && gewaehlt.length ? `<p class="zugelost"><b>Du wurdest zugelost.</b> Setz dich zu ${gewaehlt.join(', ')}!</p>` : ''}
-      <p><b>Setzt euch zusammen!</b> Gleich beginnt der Frühdienst.${you.schwierigkeit ? ` Schwierigkeit: <b>${esc(stufe(you.schwierigkeit).name)}</b>.` : ''}</p>
+      ${me.zugeteilt && gewaehlt.length ? `<p class="zugelost"><b>Sie wurden zugelost.</b> Setzen Sie sich zu ${gewaehlt.join(', ')}!</p>` : ''}
+      <p><b>Setzen Sie sich zusammen!</b> Gleich beginnt der Frühdienst.${you.schwierigkeit ? ` Schwierigkeit: <b>${esc(stufe(you.schwierigkeit).name)}</b>.` : ''}</p>
       <button class="ghost-btn" id="btnLeave">Nicht ${esc(me.name)}? Namen ändern</button>
     </div>
     <div class="card"><h3>So geht’s</h3>${SO_GEHTS}</div>`, wireLeave);
@@ -168,14 +168,14 @@ function nameFrage(name) {
   const err = $('#joinErr'); if (err) err.hidden = true;
   const box = document.createElement('div');
   box.id = 'nameFrage'; box.className = 'namensfrage';
-  box.innerHTML = `<p><b>„${esc(name)}“ spielt schon mit.</b> Bist du das – zum Beispiel auf einem anderen Handy oder in einem anderen Browser?</p>
+  box.innerHTML = `<p><b>„${esc(name)}“ spielt schon mit.</b> Sind Sie das – zum Beispiel auf einem anderen Handy oder in einem anderen Browser?</p>
     <button type="button" class="big-btn" id="btnIchBins">Ja, das bin ich</button>
     <button type="button" class="ghost-btn" id="btnAndere">Nein, ich bin jemand anderes</button>`;
   form.insertBefore(box, form.querySelector('button[type="submit"]'));
   $('#btnIchBins').onclick = () => { box.remove(); send({ t: 'join', ...letzteEingabe, ask: true, confirm: true }); };
   $('#btnAndere').onclick = () => {
     box.remove();
-    if (err) { err.textContent = 'Dann ergänze bitte den ersten Buchstaben deines Nachnamens.'; err.hidden = false; }
+    if (err) { err.textContent = 'Dann ergänzen Sie bitte den ersten Buchstaben Ihres Nachnamens.'; err.hidden = false; }
     const i = $('#fInit'); if (i) i.focus();
   };
 }
@@ -187,7 +187,7 @@ function joinForm() {
   show('join', `<div class="card">
     <div class="logo">${LOGO}</div>
     <h2>Mitspielen</h2>
-    <p>Gib deinen Vornamen und den ersten Buchstaben deines Nachnamens ein. Der Name erscheint am Beamer.</p>
+    <p>Geben Sie Ihren Vornamen und den ersten Buchstaben Ihres Nachnamens ein. Der Name erscheint am Beamer.</p>
     <form id="joinForm" class="settings" autocomplete="off">
       <div class="row">
         <div class="field grow"><label for="fFirst">Vorname</label><input id="fFirst" maxlength="16" required value="${esc(last.first || '')}" autocapitalize="words" enterkeyhint="next"></div>
@@ -219,7 +219,7 @@ function stopSchicht() {
 
 function schicht() {
   const sp = you.spiel, t = you.team;
-  if (!sp || !t) return show('ohne', '<div class="card"><h2>Einen Moment …</h2><p>Du kommst gleich in eine Station.</p></div>');
+  if (!sp || !t) return show('ohne', '<div class="card"><h2>Einen Moment …</h2><p>Sie kommen gleich in eine Station.</p></div>');
   if (!sp.open) return;
   if (!S || S.nr !== sp.nr) {
     stopSchicht();
@@ -309,7 +309,7 @@ function loop() {
   if (now > sp.endAt + 1500 && !S.endeGemeldet) { S.endeGemeldet = true; send({ t: 'zeit', nr: sp.nr }); }
   if (now >= sp.endAt && !S.vorbei) {
     S.vorbei = true;
-    meldung('Schicht vorbei!<small>Schau zum Beamer.</small>', 'info', 600000, now);
+    meldung('Schicht vorbei!<small>Schauen Sie zum Beamer.</small>', 'info', 600000, now);
     vibrieren(200);
   }
   S.raf = requestAnimationFrame(loop);
@@ -356,16 +356,16 @@ function kennenZeigen() {
   if (kennenFertig()) {
     box.className = 'auftrag kennen fertig';
     $('#aArt').innerHTML = `${kn.k ? 'Neue Knöpfe' : 'Kennenlernen'} <small>geschafft!</small>`;
-    $('#aText').textContent = `✓ Super, du kennst deine ${kn.schritte.length ? (kn.k ? 'neuen ' : '') + 'Knöpfe' : 'Knöpfe schon'}! Deine Station: ${kn.fertig} von ${kn.von} fertig. Gleich beginnt der ${(SCHICHTEN[you.spiel.k] || SCHICHTEN[0]).name}.`;
+    $('#aText').textContent = `✓ Super, Sie kennen Ihre ${kn.schritte.length ? (kn.k ? 'neuen ' : '') + 'Knöpfe' : 'Knöpfe schon'}! Ihre Station: ${kn.fertig} von ${kn.von} fertig. Gleich beginnt der ${(SCHICHTEN[you.spiel.k] || SCHICHTEN[0]).name}.`;
     tipp.hidden = true;
     if (!kn.ich && !S.kn.gesendet) { S.kn.gesendet = true; send({ t: 'kennen', nr: S.nr }); }
     return;
   }
   const st = kn.schritte[S.kn.i], c = (you.pult || []).find(x => x.id === st.id) || {};
   box.className = 'auftrag kennen';
-  $('#aArt').innerHTML = `${kn.k ? 'Neuer Knopf' : 'Kennenlernen'} ${S.kn.i + 1} von ${kn.schritte.length} <small>Probier ${kn.k ? 'ihn' : 'deine Knöpfe'} aus!</small>`;
+  $('#aArt').innerHTML = `${kn.k ? 'Neuer Knopf' : 'Kennenlernen'} ${S.kn.i + 1} von ${kn.schritte.length} <small>Probieren Sie ${kn.k ? 'ihn' : 'Ihre Knöpfe'} aus!</small>`;
   $('#aText').textContent = `Wenn jemand ruft: „${st.text}“`;
-  tipp.innerHTML = `👉 Dann machst du das hier: <b>${esc(SO_BEDIENEN[c.art] || 'antippen')}</b>. Probier es jetzt!`;
+  tipp.innerHTML = `👉 Dann machen Sie das hier: <b>${esc(SO_BEDIENEN[c.art] || 'antippen')}</b>. Probieren Sie es jetzt!`;
   tipp.hidden = false;
   zeitbalken(null);
   const node = document.querySelector(`#pult .ctl[data-c="${st.id}"]`);
@@ -382,7 +382,7 @@ function kennenTun(id, w) {
     kennenZeigen();
   } else {
     S.pult.blitz(id, false);
-    blase(st.id === id ? 'Fast! Schau genau, was oben steht.' : 'Das ist ein anderer Knopf. Nimm den markierten!', 'bad', 1500);
+    blase(st.id === id ? 'Fast! Schauen Sie genau, was oben steht.' : 'Das ist ein anderer Knopf. Nehmen Sie den markierten!', 'bad', 1500);
     vibrieren([60, 40, 60]);
   }
 }
@@ -423,9 +423,9 @@ function ereignisTick(now) {
   S.ev.pult.sperren(vor > 0 || rest <= 0 || fertig);
   box.classList.toggle('fertig', fertig);
   box.dataset.aktiv = String(vor <= 0 && rest > 0 && !fertig);
-  const stand = e.bonus ? `🎉 Eure Station hat es geschafft! +10 %`
-    : fertig ? `✓ Geschafft! Warte auf deine Station (${e.fertig} von ${e.von}).`
-    : `Eure Station: ${e.fertig} von ${e.von} fertig.`;
+  const stand = e.bonus ? `🎉 Ihre Station hat es geschafft! +10 %`
+    : fertig ? `✓ Geschafft! Warten Sie auf Ihre Station (${e.fertig} von ${e.von}).`
+    : `Ihre Station: ${e.fertig} von ${e.von} fertig.`;
   const st = $('#evStand');
   if (st.textContent !== stand) st.textContent = stand;
 }
@@ -449,21 +449,21 @@ function uebergabe() {
   const key = 'ueb:' + sp.nr + ':' + you.phase + ':' + t.platz + ':' + p + ':' + rang.map(r => r.gesamt).join(',');
   show(key, `<div class="card stationkarte ${p >= 100 ? 'good' : ''}">
       <p class="eyebrow"><span class="schsym">${symbol(SCHICHT_SYMBOL[k])}</span> ${esc(SCHICHTEN[k].name)} vorbei</p>
-      <h2>${ende && sieger ? (sieger.ich ? '🏆 Eure Station gewinnt!' : `🏆 ${esc(sieger.name)} gewinnt!`) : esc(t.name)}</h2>
+      <h2>${ende && sieger ? (sieger.ich ? '🏆 Ihre Station gewinnt!' : `🏆 ${esc(sieger.name)} gewinnt!`) : esc(t.name)}</h2>
       <div class="bigstat"><b>${p} %</b><span>vom Schichtziel${p >= 100 ? ' – geschafft! 🎉' : ''}</span></div>
       <div class="placebox">${ende ? `Gesamt: Platz ${t.gesamtPlatz} von ${rang.length}` : `Platz ${t.platz} von ${t.von} in dieser Schicht`}</div>
-      <p>Eure Station: <b>${t.ok[k]}</b> erledigt · <b>${t.vp[k]}</b> verpasst · <b>${t.fg[k]}</b> Fehlgriffe</p>
-      <p>Du hast <b>${st.tr}</b> ${st.tr === 1 ? 'Aufgabe' : 'Aufgaben'} mit deinen Knöpfen erledigt${st.fg ? ` und <b>${st.fg}</b>-mal danebengegriffen` : ''}.</p>
+      <p>Ihre Station: <b>${t.ok[k]}</b> erledigt · <b>${t.vp[k]}</b> verpasst · <b>${t.fg[k]}</b> Fehlgriffe</p>
+      <p>Sie haben <b>${st.tr}</b> ${st.tr === 1 ? 'Aufgabe' : 'Aufgaben'} mit Ihren Knöpfen erledigt${st.fg ? ` und <b>${st.fg}</b>-mal danebengegriffen` : ''}.</p>
     </div>
-    ${(you.verpasst || []).length ? `<div class="card"><h3>Das hat eure Station verpasst</h3><ul class="loesungen">${you.verpasst.map(v => `<li><span>${esc(v.text)}</span><b>→ ${esc(v.loesung)}</b></li>`).join('')}</ul></div>` : ''}
+    ${(you.verpasst || []).length ? `<div class="card"><h3>Das hat Ihre Station verpasst</h3><ul class="loesungen">${you.verpasst.map(v => `<li><span>${esc(v.text)}</span><b>→ ${esc(v.loesung)}</b></li>`).join('')}</ul></div>` : ''}
     <div class="card"><h3>${ende ? 'Endstand' : 'Zwischenstand'} (alle Schichten)</h3><ol class="rangliste">${rang.map((r, i) => `<li class="${r.ich ? 'ich' : ''}" style="--station:${stationFarbe(r.s)}"><span class="nr">${i + 1}.</span><span class="dot"></span><span class="nm">${esc(r.name)}</span><b>${r.gesamt}</b></li>`).join('')}</ol>
       <p class="hint">Pro Schicht gibt es bis zu 100 Punkte für das Schichtziel (mehr ist möglich).</p></div>
-    ${naechste ? `<div class="card"><h3>Gleich: ${esc(naechste.name)}</h3><p>${neuSituationen && neuSituationen.anteil[k + 1] > neuSituationen.anteil[k] ? 'Jetzt kommen mehr <b>Situationen</b>. Ruft sie laut und überlegt zusammen, was zu tun ist!' : stufe(sp.schwierigkeit).proHandy[k + 1] > stufe(sp.schwierigkeit).proHandy[k] ? 'Jetzt habt ihr mehr Knöpfe auf dem Handy.' : 'Gleich geht es weiter.'}${verblasstMs(k + 1, sp.schwierigkeit) ? ' Und: Die Aufgabe wird nach ein paar Sekunden blass. Schnell lesen!' : ''}${k === 0 && sp.stoerungen === 'an' ? ' <b>Neu: Störungen!</b> Kaffee, Krümel oder Post-its auf dem Handy: wegwischen oder wegtippen. Bei einem <b>Ereignis</b> (z. B. Rea-Alarm) macht die ganze Station mit, dann gibt es +10 %.' : ''}</p></div>` : ''}`);
+    ${naechste ? `<div class="card"><h3>Gleich: ${esc(naechste.name)}</h3><p>${neuSituationen && neuSituationen.anteil[k + 1] > neuSituationen.anteil[k] ? 'Jetzt kommen mehr <b>Situationen</b>. Rufen Sie sie laut und überlegen Sie zusammen, was zu tun ist!' : stufe(sp.schwierigkeit).proHandy[k + 1] > stufe(sp.schwierigkeit).proHandy[k] ? 'Jetzt haben Sie mehr Knöpfe auf dem Handy.' : 'Gleich geht es weiter.'}${verblasstMs(k + 1, sp.schwierigkeit) ? ' Und: Die Aufgabe wird nach ein paar Sekunden blass. Schnell lesen!' : ''}${k === 0 && sp.stoerungen === 'an' ? ' <b>Neu: Störungen!</b> Kaffee, Krümel oder Post-its auf dem Handy: wegwischen oder wegtippen. Bei einem <b>Ereignis</b> (z. B. Rea-Alarm) macht die ganze Station mit, dann gibt es +10 %.' : ''}</p></div>` : ''}`);
 }
 
 // ---------------------------------------------------------------- Start
 if (!code) {
-  show('nocode', `<div class="card"><div class="logo">${LOGO}</div><h2>Code eingeben</h2><p>Scanne den QR-Code am Beamer oder gib den Code ein, der dort steht.</p>
+  show('nocode', `<div class="card"><div class="logo">${LOGO}</div><h2>Code eingeben</h2><p>Scannen Sie den QR-Code am Beamer oder geben Sie den Code ein, der dort steht.</p>
     <form id="codeForm" class="settings"><div class="field"><label for="fCode">Code</label><input id="fCode" maxlength="5" autocapitalize="characters" required></div><button class="big-btn">Weiter</button></form></div>`, () => {
     $('#codeForm').onsubmit = e => { e.preventDefault(); const c = $('#fCode').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length === 5) location.search = '?c=' + c; };
   });

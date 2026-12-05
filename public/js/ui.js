@@ -32,7 +32,7 @@ export function auftragZeigen(a, verblasst, solo) {
     A = null;
     box.className = 'auftrag leer';
     $('#aArt').textContent = 'Keine Aufgabe';
-    $('#aText').textContent = 'Gerade hast du nichts zu sagen. Hilf deinem Team!';
+    $('#aText').textContent = 'Gerade haben Sie nichts zu sagen. Helfen Sie Ihrem Team!';
     $('#aTipp').hidden = true;
     zeitbalken(null);
     return;
@@ -43,9 +43,9 @@ export function auftragZeigen(a, verblasst, solo) {
   box.className = 'auftrag ' + (a.art === 's' ? 'situation' : 'befehl') + (a.selbst && !solo ? ' selbst' : '') + laenge + ' wartet';
   box.dataset.id = a.id;
   const art = a.art === 's' ? 'Situation' : 'Anweisung';
-  $('#aArt').innerHTML = solo ? `${art} <small>${a.art === 's' ? 'Was ist zu tun?' : 'Drück den passenden Knopf!'}</small>`
-    : a.selbst ? `${art} <small>Das ist dein eigener Knopf – drück ihn selbst!</small>`
-    : `${art} <small>${a.art === 's' ? 'Was ist zu tun? Ruf es laut!' : 'Ruf sie laut!'}</small>`;
+  $('#aArt').innerHTML = solo ? `${art} <small>${a.art === 's' ? 'Was ist zu tun?' : 'Passenden Knopf drücken!'}</small>`
+    : a.selbst ? `${art} <small>Das ist Ihr eigener Knopf – drücken Sie ihn selbst!</small>`
+    : `${art} <small>${a.art === 's' ? 'Was ist zu tun? Rufen Sie es laut!' : 'Rufen Sie sie laut!'}</small>`;
   $('#aText').textContent = a.text;
   $('#aText').classList.remove('blass');
   const tipp = $('#aTipp');
@@ -108,9 +108,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && lo
 
 // So geht's (für Handy und Übungsseite)
 export const SO_GEHTS = `<ol class="regeln">
-  <li><b>Oben</b> steht deine Aufgabe. Den passenden Knopf hat <b>jemand anderes</b> aus deiner Station. Also: <b>Ruf sie laut!</b></li>
-  <li>Hör gut zu, was die anderen rufen: Die Knöpfe dafür sind auf <b>deinem</b> Handy. Hast du ihn? Dann drück ihn!</li>
-  <li>Manche Elemente musst du <b>ziehen</b>, <b>drehen</b> (dann auslösen), <b>gedrückt halten</b> oder <b>im Takt drücken</b>.</li>
-  <li>Ab dem Spätdienst kommen <b>Situationen</b>, z. B. „Frau K. hat Atemnot“. Überlegt zusammen: Was ist richtig?</li>
+  <li><b>Oben</b> steht Ihre Aufgabe. Den passenden Knopf hat <b>jemand anderes</b> aus Ihrer Station. Also: <b>Rufen Sie sie laut!</b></li>
+  <li>Hören Sie gut zu, was die anderen rufen: Die Knöpfe dafür sind auf <b>Ihrem</b> Handy. Haben Sie ihn? Dann drücken Sie ihn!</li>
+  <li>Manche Elemente müssen Sie <b>ziehen</b>, <b>drehen</b> (dann auslösen), <b>gedrückt halten</b> oder <b>im Takt drücken</b>.</li>
+  <li>Ab dem Spätdienst kommen <b>Situationen</b>, z. B. „Frau K. hat Atemnot“. Überlegen Sie zusammen: Was ist richtig?</li>
   <li>Erledigt: <b>+2 Punkte</b>. Falscher Knopf: <b>−1 Punkt</b>. Also erst denken, dann drücken!</li>
 </ol>`;

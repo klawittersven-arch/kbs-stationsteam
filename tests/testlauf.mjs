@@ -127,7 +127,7 @@ try {
       await sleep(500);
       await shot(T, '23-testlauf-beamer-uebergabe');
       const fz = await H.$eval('.stationkarte', e => e.textContent.replace(/\s+/g, ' '));
-      if (!/Du hast [1-9]\d* Aufgabe/.test(fz)) throw new Error('Ich habe für die Computer-Mitspieler nichts erledigt: ' + fz.slice(0, 120));
+      if (!/Sie haben [1-9]\d* Aufgabe/.test(fz)) throw new Error('Ich habe für die Computer-Mitspieler nichts erledigt: ' + fz.slice(0, 120));
     }
   }
   if (zaehler.fuerMich < 4) throw new Error('Zu wenige Aufgaben von den Computer-Handys erledigt: ' + zaehler.fuerMich);
