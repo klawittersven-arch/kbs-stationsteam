@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node server/local.mjs",
-    "test": "node --test tests/room.test.mjs",
+    "test": "node --test tests/room.test.mjs tests/push.test.mjs",
     "e2e": "node tests/e2e.mjs",
     "deploy": "npx wrangler deploy"
   }

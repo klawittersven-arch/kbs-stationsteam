@@ -139,6 +139,8 @@ export class RoomLogic {
       if (ch.has('alle')) return this.pushAll();
       conn.send(this.youMsg(pid));
       if (p && p.team >= 0) this.pushTeam(s.teams[p.team], pid);
+      // Hat das Aufräumen (sweep) bei anderen Stationen Aufgaben ersetzt, müssen auch deren Handys das erfahren
+      for (const i of ch) if (!p || i !== p.team) this.pushTeam(s.teams[i]);
       this.pushTeachers();
     }
   }
@@ -376,9 +378,13 @@ export class RoomLogic {
         if (s.phase === 'wahl') return this.wahlEnde(s);
         if (s.phase !== 'schicht' || !s.spiel || msg.nr !== s.spiel.nr) return;
         const ch = this.sweep(s);
-        if (!ch.size) return;
+        // Schon aufgeräumt (z. B. vom Takt des Beamers)? Dann bekommt dieses Handy trotzdem den aktuellen Stand –
+        // falls ihm eine Nachricht gefehlt hat, hängt es so nicht.
+        if (!ch.size) { conn.send(this.youMsg(pid)); return; }
         await this.persist();
         if (ch.has('alle')) this.pushAll(); else { for (const i of ch) this.pushTeam(s.teams[i]); this.pushTeachers(); }
+        const p = s.players[pid];
+        if (!ch.has('alle') && !(p && ch.has(p.team))) conn.send(this.youMsg(pid));
         return;
       }
     }
