@@ -1021,7 +1021,8 @@ test('Testlauf: Beim Ereignis machen die Computer-Mitspieler mit, der Bonus komm
   const s = R.logic.s;
   await schichtBis(R, T, 1);
   const e = s.spiel.ereignisse[0];
-  while (R.now() < e.startAt + COMPUTER.ereignis[1] + 1000) { R.tick(1000); await R.msg(T, { t: 'tick' }); }
+  // Ich spiele mit (sonst übernimmt der Failsafe-Helfer für mich)
+  while (R.now() < e.startAt + COMPUTER.ereignis[1] + 1000) { R.tick(1000); R.logic.aktiv(s, P[0].pid); await R.msg(T, { t: 'tick' }); }
   assert.equal(Object.keys(e.done).length, 3, 'alle drei Computer-Mitspieler haben mitgemacht');
   assert.ok(Object.values(e.done).every(at => at >= e.startAt + COMPUTER.ereignis[0]));
   assert.ok(!e.bonus[0], 'ohne mich kein Bonus');
@@ -1217,7 +1218,7 @@ test('Pflegeprozess & Assessment im Spiel: immer der Pflegeprozess, 2 bis 3 Inst
   let e = null;
   for (let i = 0; i < 600 && !e; i++) {
     for (const x of Object.values(t.run.auf)) if (x && x.text.endsWith('– einordnen!')) e = x;
-    if (!e) { R.tick(1000); await R.msg(T, { t: 'tick' }); }
+    if (!e) { R.tick(1000); for (const c of P) R.logic.aktiv(s, c.pid); await R.msg(T, { t: 'tick' }); }   // alle spielen mit (kein Failsafe-Helfer)
   }
   assert.ok(e, 'Aufgabe zum Einordnen');
   const c = I.byId.get(e.ziele[0][0]), w = e.ziele[0][1];

@@ -49,11 +49,16 @@ export function auswerten(P) {
       }
       letzteFrei.delete(e.pid);
     }
-    if (e.erg === 'treffer') { per(e.pid).treffer++; if (schicht) st(e.team, schicht.k).treffer++; const a = offeneAufgaben.get(e.aufgabe); if (a) { offeneAufgaben.delete(e.aufgabe); letzteFrei.set(a.pid, e.t); } }
+    if (e.erg === 'treffer') { if (!e.helfer) per(e.pid).treffer++; if (schicht) st(e.team, schicht.k).treffer++; const a = offeneAufgaben.get(e.aufgabe); if (a) { offeneAufgaben.delete(e.aufgabe); letzteFrei.set(a.pid, e.t); } }
     if (e.erg === 'fehlgriff') { per(e.pid).fehlgriff++; if (schicht) st(e.team, schicht.k).fehlgriff++; }
     if (e.erg === 'ignoriert' && e.grund !== 'steht-schon-so') { per(e.pid).ignoriert++; if (e.grund === 'nicht-auf-pult') per(e.pid).altesPult = (per(e.pid).altesPult || 0) + 1; }
     if (e.verpasst !== undefined) { per(e.pid).verpasst++; if (schicht) st(e.team, schicht.k).verpasst++; offeneAufgaben.delete(e.verpasst); letzteFrei.set(e.pid, e.t); }
     if (e.zeit === 'nichts') per(e.pid).zeitNichts++;
+    // Failsafe: Helfer für Personen, die nicht mitspielen
+    if (e.helfer === 'an') { const p = per(e.pid); p.helferAn = (p.helferAn || 0) + 1; hinweise.push('🛟 ' + zeit(e.t) + ' ' + name(e.pid) + ' hat ' + Math.round((e.ruhe || 0) / 1000) + ' s nichts getippt – ein Helfer übernimmt unauffällig'); }
+    if (e.helfer === 'aus') hinweise.push('🛟 ' + zeit(e.t) + ' ' + name(e.pid) + ' spielt wieder mit (Helfer aus)');
+    if (e.erg === 'treffer' && e.helfer) { const p = per(e.pid); p.geholfen = (p.geholfen || 0) + 1; }
+    if (e.kennenHelfer) hinweise.push('🛟 ' + zeit(e.t) + ' Kennenlernen beendet, ohne auf ' + e.kennenHelfer.map(name).join(', ') + ' zu warten');
   }
   for (const n of nichtBenachrichtigt) hinweise.unshift('⚠️ ' + zeit(n.t) + ' ' + name(n.pid) + ' hat von der neuen Aufgabe „' + n.text + '“ nichts erfahren (Handy hing evtl.)');
   for (const [pid, p] of Object.entries(personen)) {
@@ -82,7 +87,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   console.log('\nSTATIONEN');
   for (const s of A.stationen.sort((a, b) => a.k - b.k || a.team - b.team)) console.log(' ' + (SCHICHT[s.k] || s.k).padEnd(12) + (P.stationen[s.team] || 'Station ' + s.team).padEnd(16) + s.aufgaben + ' Aufgaben, ' + s.treffer + ' erledigt, ' + s.verpasst + ' verpasst, ' + s.fehlgriff + ' Fehlgriffe');
   console.log('\nPERSONEN');
-  for (const p of Object.values(A.personen)) console.log(' ' + p.name.padEnd(18) + [...p.geraet].join(', ').padEnd(26) + p.treffer + ' Treffer, ' + p.fehlgriff + ' Fehlgriffe, ' + p.verpasst + ' verpasst, ' + p.zu + '× getrennt' + (p.laengsteLuecke ? ', längste Lücke ' + Math.round(p.laengsteLuecke / 1000) + ' s' : ''));
+  for (const p of Object.values(A.personen)) console.log(' ' + p.name.padEnd(18) + [...p.geraet].join(', ').padEnd(26) + p.treffer + ' Treffer, ' + p.fehlgriff + ' Fehlgriffe, ' + p.verpasst + ' verpasst, ' + (p.geholfen ? p.geholfen + '× Helfer, ' : '') + p.zu + '× getrennt' + (p.laengsteLuecke ? ', längste Lücke ' + Math.round(p.laengsteLuecke / 1000) + ' s' : ''));
   if (opt('zeitleiste')) {
     const nurSt = opt('station') !== null ? Number(opt('station')) : null, nurK = opt('schicht') !== null ? Number(opt('schicht')) : null;
     let k = null, mitglieder = [];
@@ -101,12 +106,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       else if (e.schichtEnde !== undefined) z += '■ ' + SCHICHT[e.schichtEnde] + ' vorbei';
       else if (e.kennenEnde !== undefined) z += '▶ Kennenlernen vorbei';
       else if (e.aufgabe !== undefined && e.ziele) z += '📋 ' + (P.stationen[e.team] || e.team) + ': ' + name(e.pid) + ' bekommt „' + e.text + '“' + (e.online === false ? ' (offline!)' : '');
-      else if (e.tun !== undefined) z += '👆 ' + name(e.pid) + ' bedient ' + e.tun + (e.w !== undefined ? '=' + e.w : '') + ' → ' + e.erg + (e.grund ? ' (' + e.grund + ')' : '') + (e.fuer ? ' für ' + name(e.fuer) : '');
+      else if (e.tun !== undefined) z += (e.helfer ? '🛟 Helfer für ' : '👆 ') + name(e.pid) + ' bedient ' + e.tun + (e.w !== undefined ? '=' + e.w : '') + ' → ' + e.erg + (e.grund ? ' (' + e.grund + ')' : '') + (e.fuer ? ' für ' + name(e.fuer) : '');
       else if (e.verpasst !== undefined) z += '⏰ ' + name(e.pid) + ' hat die Aufgabe verpasst';
       else if (e.zeit !== undefined) z += '⏱ ' + name(e.pid) + ' meldet „Zeit um“ → ' + (e.zeit === 'nichts' ? 'schon aufgeräumt' : 'aufgeräumt');
       else if (e.push !== undefined) z += '   ↳ Stand an ' + (e.push === 'alle' ? 'alle' : e.push === 'einzeln' ? 'einzeln' : (P.stationen[e.push] || e.push)) + ': ' + (e.an || []).map(name).join(', ') + (e.grund ? ' (' + e.grund + ')' : '');
       else if (e.ereignis !== undefined) z += '🚨 Ereignis ' + e.art;
-      else if (e.ereignisMit !== undefined) z += '🙋 ' + name(e.pid) + ' macht beim Ereignis mit';
+      else if (e.helfer === 'an' || e.helfer === 'aus') z += '🛟 ' + name(e.pid) + (e.helfer === 'an' ? ': Helfer an (' + Math.round((e.ruhe || 0) / 1000) + ' s nichts getippt)' : ': spielt wieder mit, Helfer aus');
+      else if (e.kennenHelfer) z += '🛟 Kennenlernen: nicht mehr gewartet auf ' + e.kennenHelfer.map(name).join(', ');
+      else if (e.ereignisMit !== undefined) z += (e.helfer ? '🛟 Helfer macht für ' + name(e.pid) + ' beim Ereignis mit' : '🙋 ' + name(e.pid) + ' macht beim Ereignis mit');
       else if (e.spieler) z += '📱 ' + name(e.pid) + ': ' + e.spieler + (e.team !== undefined ? ' ' + e.team : '');
       else z += JSON.stringify(e);
       console.log(z);

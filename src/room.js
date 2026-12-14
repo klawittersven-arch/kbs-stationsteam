@@ -11,6 +11,13 @@ import {
 } from '../public/js/regeln.js';
 
 export const MAX_PLAYERS = 60;
+// Failsafe: Eine Person, die nicht mitspielt, soll ihre Station nicht lahmlegen (Aufgaben laufen zwar nach 15–40 s ab,
+// aber jede Aufgabe mit ihren Knöpfen geht verloren und die Station wartet). Wer HELFER_RUHE_MS nichts getippt hat und an
+// HELFER_VERPASST verpassten Aufgaben beteiligt war, bekommt unauffällig einen Helfer: Er bedient ihre Knöpfe, wenn eine
+// Aufgabe sie braucht (nach HELFER_ANTEIL der Aufgabenzeit, mindestens HELFER_MIN_MS; ohne Punkte), und sie bekommt keine
+// eigenen Aufgaben, auf die alle warten müssten. Tippt sie wieder etwas, spielt sie normal weiter.
+// Kennenlernen: Fehlen nur noch wenige (höchstens ein Viertel), geht es KENNEN_WARTEN_MS nach dem letzten „fertig“ los.
+export const HELFER_RUHE_MS = 30000, HELFER_VERPASST = 2, HELFER_ANTEIL = 0.4, HELFER_MIN_MS = 5000, HELFER_EREIGNIS_MS = 4000, HELFER_NACHHER_MS = 10000, KENNEN_WARTEN_MS = 20000;
 // Was das Handy über ein Bedienelement wissen muss (ohne Anweisungen und Lösungen)
 export function pultSicht(c) {
   const v = { id: c.id, art: c.art, name: c.name, stufen: c.stufen, thema: c.thema };
@@ -285,6 +292,7 @@ export class RoomLogic {
         if (s.phase !== 'schicht') return;
         const ch = this.sweep(s);
         for (const i of this.computerZug(s)) ch.add(i);
+        for (const i of this.helferZug(s)) ch.add(i);
         if (!ch.size) return;
         await this.persist();
         if (ch.has('alle') || s.phase !== 'schicht') this.pushAll(); else { for (const i of ch) this.pushTeam(s.teams[i]); this.pushTeachers(); }
@@ -388,6 +396,7 @@ export class RoomLogic {
         if (!p || s.phase !== 'schicht' || !sp || !sp.open || msg.nr !== sp.nr || p.team < 0) return;
         const e = (sp.ereignisse || []).find(x => x.eid === msg.eid);
         if (!e || now < e.startAt - 500 || now > e.endAt + GNADE || e.done[pid]) return;
+        this.aktiv(s, pid);
         const t = this.ereignisTun(s, pid, e);
         await this.persist(); this.pushTeam(t); this.pushTeachers(); return;
       }
@@ -396,6 +405,7 @@ export class RoomLogic {
         const sp = s.spiel, p = s.players[pid];
         if (!p || s.phase !== 'schicht' || !sp || !sp.kennen || !sp.kennen.aktiv || msg.nr !== sp.nr || p.team < 0 || sp.kennen.fertig[pid]) return;
         sp.kennen.fertig[pid] = now;
+        this.aktiv(s, pid);
         if (this.alleKennen(s)) this.kennenEnde(s);
         await this.persist(); this.pushAll(); return;
       }
@@ -404,6 +414,7 @@ export class RoomLogic {
         if (s.phase === 'wahl') return this.wahlEnde(s);
         if (s.phase !== 'schicht' || !s.spiel || msg.nr !== s.spiel.nr) return;
         const ch = this.sweep(s);
+        for (const i of this.helferZug(s)) ch.add(i);
         this.notieren({ pid, zeit: ch.size ? [...ch] : 'nichts' });
         // Schon aufgeräumt (z. B. vom Takt des Beamers)? Dann bekommt dieses Handy trotzdem den aktuellen Stand –
         // falls ihm eine Nachricht gefehlt hat, hängt es so nicht.
@@ -419,17 +430,19 @@ export class RoomLogic {
 
   // Ein Bedienelement wurde bedient (von einem Handy oder einem Computer-Mitspieler).
   // Rückgabe: null (ungültig, nichts geändert) oder { t: Station, ch: geänderte Stationen, tat: Rückmeldung fürs Handy }
-  tun(s, pid, cid, wert, nr) {
+  tun(s, pid, cid, wert, nr, helfer = false) {
     const sp = s.spiel, p = s.players[pid], now = this.io.now();
     if (!p || s.phase !== 'schicht' || !sp || !sp.open || nr !== sp.nr) return null;
     if (now < sp.startAt - 300 || now > sp.endAt + GNADE) return null;
     const t = s.teams[p.team]; if (!t || !t.run) return null;
     const id = String(cid || '');
     if (!(t.run.pult[pid] || []).includes(id)) return null;
+    if (!helfer && !p.bot) this.aktiv(s, pid);   // tippt wieder: kein Helfer mehr nötig
     const c = inhalte().byId.get(id); if (!c) return null;
     // Medikamente, Prophylaxen: Eine Kombination, die es so nicht gibt (z. B. falscher Zeitpunkt), kommt als stufen.length an: immer ein Fehlgriff
     const w = ohneStufen(c) ? 0 : int(wert, 0, c.stufen.length - (istBlatt(c) ? 0 : 1), -1);
     if (w < 0) return null;
+    if (helfer && !trefferSuchen(t.run.auf, id, w, now)) return null;   // der Helfer greift nie daneben
     if (hatZustand(c)) {
       if (t.run.zustand[id] === w) return null; // steht schon so
       t.run.zustand[id] = w;
@@ -440,10 +453,16 @@ export class RoomLogic {
     let tat;
     if (holder) {
       const a = t.run.auf[holder], h = s.players[holder];
-      this.notieren({ pid, tun: id, w, erg: 'treffer', team: p.team, fuer: holder, aufgabe: a.id, bot: p.bot ? 1 : undefined });
-      t.punkte[k] += PUNKTE_TREFFER; t.ok[k]++;
-      p.st.tr++; p.sum.tr++; h.st.ok++; h.sum.ok++;
-      if (a.sid && s.stat[a.sid]) s.stat[a.sid].ok[k]++;
+      this.notieren({ pid, tun: id, w, erg: 'treffer', team: p.team, fuer: holder, aufgabe: a.id, bot: p.bot ? 1 : undefined, helfer: helfer ? 1 : undefined });
+      if (!helfer) {   // Der Helfer bringt keine Punkte – er sorgt nur dafür, dass es weitergeht
+        t.punkte[k] += PUNKTE_TREFFER; t.ok[k]++;
+        p.st.tr++; p.sum.tr++; h.st.ok++; h.sum.ok++;
+        if (a.sid && s.stat[a.sid]) s.stat[a.sid].ok[k]++;
+      }
+      if (helfer) {   // merken: tippt die Person gleich danach doch noch selbst, ist das kein Fehlgriff
+        const g = (t.run.geholfen || (t.run.geholfen = [])).filter(x => now - x.at < HELFER_NACHHER_MS);
+        g.push({ pid, c: id, w, at: now }); t.run.geholfen = g;
+      }
       h.zuletzt = { id: a.id, ok: true, von: holder === pid ? '' : p.name, text: a.text, art: a.art, loesung: a.tipp };
       t.run.auf[holder] = null;
       (t.run.frei || (t.run.frei = {}))[holder] = now;
@@ -451,6 +470,11 @@ export class RoomLogic {
       else this.aufgabeGeben(s, t, holder, PAUSE_OK, this.online());
       if (!t.run.hundert && prozent(t.punkte[k], t.ziel[k]) >= 100) t.run.hundert = now;
       tat = { t: 'tat', nr: sp.nr, c: id, w, ok: true, fuer: holder === pid ? '' : h.name };
+    } else if (!helfer && (t.run.geholfen || []).some(x => x.pid === pid && x.c === id && x.w === w && now - x.at < HELFER_NACHHER_MS)) {
+      // Der Helfer war eben schneller: zählt nicht als Fehlgriff (aber auch nicht doppelt)
+      t.run.geholfen = t.run.geholfen.filter(x => !(x.pid === pid && x.c === id && x.w === w));
+      tat = { t: 'tat', nr: sp.nr, c: id, w, ok: true, fuer: '' };
+      this.notieren({ pid, tun: id, w, erg: 'nach-helfer', team: p.team });
     } else {
       t.punkte[k] += PUNKTE_FEHLGRIFF; t.fg[k]++;
       p.st.fg++; p.sum.fg++;
@@ -478,10 +502,10 @@ export class RoomLogic {
   }
 
   // Beim Ereignis mitgemacht. Hat es die ganze Station geschafft: Bonus. Rückgabe: die Station
-  ereignisTun(s, pid, e) {
+  ereignisTun(s, pid, e, helfer = false) {
     const sp = s.spiel, p = s.players[pid], now = this.io.now();
     e.done[pid] = now;
-    this.notieren({ pid, ereignisMit: e.eid, team: p.team });
+    this.notieren({ pid, ereignisMit: e.eid, team: p.team, helfer: helfer ? 1 : undefined });
     const t = s.teams[p.team], ti = p.team, on = this.online(), k = sp.k;
     const pflicht = t.pids.filter(x => on.has(x) || e.done[x]);
     if (!e.bonus[ti] && pflicht.length && pflicht.every(x => e.done[x])) {
@@ -574,6 +598,77 @@ export class RoomLogic {
     if (ohneStufen(c)) return [c.id, 0];
     const werte = c.stufen.map((_, w) => w).filter(w => !hatZustand(c) || w !== run.zustand[c.id]);
     return werte.length ? [c.id, werte[Math.floor(this.r() * werte.length)]] : null;
+  }
+
+  // ---------- Failsafe (siehe HELFER_… oben)
+  // Diese Person tippt wieder (oder macht beim Kennenlernen/Ereignis mit): Zähler zurück, Helfer weg
+  aktiv(s, pid) {
+    const p = s.players[pid]; if (!p) return;
+    p.tippAt = this.io.now(); p.leerVerpasst = 0;
+    const t = p.team >= 0 ? s.teams[p.team] : null;
+    if (t && t.run && t.run.helfer && t.run.helfer[pid]) { delete t.run.helfer[pid]; this.notieren({ team: p.team, pid, helfer: 'aus' }); }
+  }
+  // Eine Aufgabe ist verpasst: Wer daran beteiligt war und lange nichts getippt hat, bekommt ggf. einen Helfer.
+  // Gezählt wird, wer einen gebrauchten Knopf hatte und selbst ruhig war – und die Person mit der Aufgabe nur, wenn die
+  // Knopf-Besitzer gerade aktiv waren (dann hat sie die Aufgabe wohl nicht laut vorgelesen).
+  passivPruefen(s, t, a, holder, now) {
+    const run = t.run, sp = s.spiel;
+    const ruhe = x => now - Math.max((s.players[x] && s.players[x].tippAt) || 0, sp.startAt);
+    const besitzer = new Set();
+    for (const z of a.ziele) for (const [pid, ids] of Object.entries(run.pult)) if (ids.includes(z[0]) && pid !== holder) besitzer.add(pid);
+    const beteiligt = [...besitzer].filter(x => ruhe(x) >= HELFER_RUHE_MS * 2 / 3);
+    if (!beteiligt.length && ruhe(holder) >= HELFER_RUHE_MS * 2 / 3) beteiligt.push(holder);
+    for (const x of beteiligt) {
+      const q = s.players[x];
+      if (!q || q.bot || (run.helfer && run.helfer[x])) continue;
+      q.leerVerpasst = (q.leerVerpasst || 0) + 1;
+      if (q.leerVerpasst >= HELFER_VERPASST && ruhe(x) >= HELFER_RUHE_MS) {
+        // Nie die letzte Person der Station, die noch ohne Helfer spielt (sonst gäbe es gar keine Aufgaben mehr)
+        const on = this.online();
+        if (!t.pids.some(pid => pid !== x && on.has(pid) && s.players[pid] && !(run.helfer && run.helfer[pid]))) continue;
+        (run.helfer || (run.helfer = {}))[x] = now;
+        this.notieren({ team: s.teams.indexOf(t), pid: x, helfer: 'an', ruhe: ruhe(x) });
+      }
+    }
+  }
+  // Der Helfer bedient die Knöpfe von Personen mit Helfer (und macht bei Ereignissen für sie mit). Rückgabe: geänderte Stationen
+  helferZug(s) {
+    const ch = new Set(), sp = s.spiel;
+    if (s.phase !== 'schicht' || !sp || !sp.open || (sp.kennen && sp.kennen.aktiv)) return ch;
+    const now = this.io.now(), I = inhalte();
+    s.teams.forEach((t, i) => {
+      const run = t.run;
+      if (!run || !run.helfer || !Object.keys(run.helfer).length || s.phase !== 'schicht') return;
+      for (const [, a] of Object.entries(run.auf)) {
+        if (!a || now > a.endAt || now < a.startAt + Math.max(HELFER_MIN_MS, (a.endAt - a.startAt) * HELFER_ANTEIL)) continue;
+        for (const z of a.ziele) {
+          const owner = Object.keys(run.pult).find(pid => (run.pult[pid] || []).includes(z[0]));
+          if (!owner || !run.helfer[owner] || !s.players[owner]) continue;
+          const c = I.byId.get(z[0]);
+          if (c && hatZustand(c) && run.zustand[z[0]] === z[1]) continue;
+          const r = this.tun(s, owner, z[0], z[1], sp.nr, true);
+          if (r) { for (const j of r.ch) ch.add(j); ch.add(i); break; }
+        }
+        if (s.phase !== 'schicht') return;
+      }
+      for (const e of sp.ereignisse || []) {
+        if (now < e.startAt + HELFER_EREIGNIS_MS || now > e.endAt) continue;
+        for (const pid of t.pids) if (run.helfer[pid] && !e.done[pid] && s.players[pid]) { this.ereignisTun(s, pid, e, true); ch.add(i); }
+      }
+    });
+    return ch;
+  }
+  // Kennenlernen: Fehlen nur noch wenige und ist schon eine Weile niemand mehr fertig geworden, geht es los
+  kennenFastFertig(s, now) {
+    const sp = s.spiel, on = this.online();
+    const alle = s.teams.flatMap(t => t.run ? t.pids.filter(pid => on.has(pid) && (t.run.pult[pid] || []).length) : []);
+    const offen = alle.filter(pid => !sp.kennen.fertig[pid]);
+    if (!offen.length || alle.length - offen.length < 1 || offen.length > Math.max(1, Math.floor(alle.length / 4))) return false;
+    const letzte = Math.max(sp.kennen.beginn || 0, ...Object.values(sp.kennen.fertig));
+    if (now - letzte < KENNEN_WARTEN_MS) return false;
+    for (const pid of offen) sp.kennen.fertig[pid] = now;
+    this.notieren({ kennenHelfer: offen });
+    return true;
   }
 
   // ---------- Stationen
@@ -701,7 +796,7 @@ export class RoomLogic {
       sp.startAt = sp.kennen.bisAt + VORLAUF_START;
       sp.endAt = sp.startAt + cfg.dauer * 1000;
     }
-    for (const pid of s.order) { const p = s.players[pid]; p.st = neueStats(); p.zuletzt = null; if (!p.sum) p.sum = neueStats(); }
+    for (const pid of s.order) { const p = s.players[pid]; p.st = neueStats(); p.zuletzt = null; p.leerVerpasst = 0; if (!p.sum) p.sum = neueStats(); }
     const on = this.online();
     for (const t of s.teams) {
       t.pids = t.pids.filter(pid => s.players[pid]);
@@ -747,7 +842,7 @@ export class RoomLogic {
     if (!run || !sp || !sp.gleichzeitig) return false;
     const frei = run.frei || (run.frei = {});
     let platz = this.gleichzeitig(sp, this.io.now()) - t.pids.filter(pid => run.auf[pid]).length, neu = false;
-    const reihe = t.pids.filter(pid => s.players[pid] && on.has(pid) && !run.auf[pid] && (run.pult[pid] || []).length)
+    const reihe = t.pids.filter(pid => s.players[pid] && on.has(pid) && !run.auf[pid] && (run.pult[pid] || []).length && !(run.helfer && run.helfer[pid]))
       .sort((a, b) => (frei[a] || 0) - (frei[b] || 0));
     for (const pid of reihe) {
       if (platz <= 0) break;
@@ -811,6 +906,7 @@ export class RoomLogic {
   aufgabeGeben(s, t, pid, pause, on) {
     const run = t.run, sp = s.spiel, I = inhalte(), now = this.io.now();
     if (!run || !sp || !sp.open) return;
+    if (run.helfer && run.helfer[pid]) { run.auf[pid] = null; return; }   // Failsafe: keine eigenen Aufgaben, auf die alle warten
     // Während eines Ereignisses gibt es keine neuen Aufgaben: die nächste kommt danach
     const ev = this.aktivesEreignis(sp, now + pause);
     if (ev) pause = ev.endAt - now + 800;
@@ -843,6 +939,7 @@ export class RoomLogic {
     // Kennenlernen: noch keine Aufgaben; vorbei, wenn alle fertig sind oder die Zeit um ist
     if (sp.kennen && sp.kennen.aktiv) {
       if (now >= sp.kennen.bisAt || this.alleKennen(s)) { this.kennenEnde(s); ch.add('alle'); }
+      else if (this.kennenFastFertig(s, now)) { this.kennenEnde(s); ch.add('alle'); }
       return ch;
     }
     const on = this.online(), k = sp.k;
@@ -863,6 +960,7 @@ export class RoomLogic {
         if (a && now > a.endAt + GNADE) {
           t.vp[k]++; p.st.vp++; p.sum.vp++;
           this.notieren({ team: i, pid, verpasst: a.id });
+          this.passivPruefen(s, t, a, pid, now);
           if (a.sid) {
             if (s.stat[a.sid]) s.stat[a.sid].vp[k]++;
             if (!run.verpasst.some(v => v.sid === a.sid)) run.verpasst.push({ sid: a.sid, text: a.text, loesung: a.tipp });

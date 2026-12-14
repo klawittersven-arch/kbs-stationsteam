@@ -256,6 +256,8 @@ Das **Schichtziel** passt sich an: Mit mehr Zeit braucht eine Station weniger Pu
 - **Nachzügler** können über den kleinen QR-Code jederzeit einsteigen. Sie wählen auf dem Handy die Station, bei der sie sitzen, und bekommen sofort ein eigenes Pult. Bis dahin steht ihr Name am Beamer unter „Noch ohne Station“. (Bei „Zufällig“ kommen sie automatisch in die kleinste Station.)
 - Wer die Seite versehentlich schließt, scannt den QR-Code noch einmal. Das Handy wird wiedererkannt (gleicher Browser) und bekommt sein Pult zurück.
 - Handys, die keine Verbindung haben, bekommen keine Aufgaben. Ihre Knöpfe werden auch nicht verlangt.
+- **Failsafe (seit 14.12.2026): Niemand legt seine Station lahm.** Aufgaben laufen zwar nach 15–40 Sekunden von selbst ab, aber wenn eine Person gar nicht mitspielt, gehen alle Aufgaben mit ihren Knöpfen verloren und die anderen warten auf ihre Anweisungen. Hat jemand **30 Sekunden lang nichts getippt** und dadurch **zwei Aufgaben verpasst**, übernimmt unauffällig ein Helfer: Er bedient die Knöpfe dieser Person, wenn eine Aufgabe sie braucht (nach etwa 40 % der Aufgabenzeit, also mit genug Zeit für die Person selbst), und macht bei Ereignissen für sie mit. Die Person bekommt keine eigenen Anweisungen mehr, auf die alle warten müssten. Auf den Handys sieht das aus wie ein normaler Treffer – **Punkte gibt es dafür aber nicht**. Sobald die Person wieder irgendetwas tippt, spielt sie ganz normal weiter. Tippt sie direkt nach dem Helfer (bis 10 s) doch noch den richtigen Knopf, zählt das nicht als Fehlgriff. Wer mitspielt, auch langsam oder mit Fehlgriffen, bekommt nie einen Helfer. Die letzte Person einer Station, die noch ohne Helfer spielt, bekommt nie einen.
+- **Kennenlernen:** Fehlen nur noch wenige (höchstens ein Viertel), geht es 20 Sekunden nach dem letzten „Fertig“ los, statt bis zum Ende der Kennenlern-Zeit zu warten.
 
 ### Testlauf allein (3 Computer-Mitspieler)
 
@@ -402,6 +404,8 @@ Der Server entscheidet über alles: welche Elemente auf welchem Handy liegen, we
 
 **Lesbar machen:** `node werkzeuge/protokoll_lesen.mjs Stationsteam-Protokoll_….json` zeigt Auffälligkeiten (z. B. „hat von der neuen Aufgabe nichts erfahren“, „Element bedient, das nicht mehr auf dem Pult war“, lange ohne Aufgabe, häufige Verbindungsabbrüche), dazu je Station und Person eine Übersicht. Mit `--zeitleiste` (und `--station 0`, `--schicht 1`) kommt die Zeitleiste dazu.
 
+Der **Failsafe** steht im Protokoll mit 🛟 („Helfer an/aus“, welche Knöpfe der Helfer bedient hat, Kennenlernen ohne Nachzügler beendet); `protokoll_lesen.mjs` zeigt das bei den Auffälligkeiten.
+
 **Behobener Fehler (14.12.2026):** Verband sich während einer Schicht ein Handy neu (Entsperren, WLAN-Wackler), räumte der Server die abgelaufenen Aufgaben **aller** Stationen auf, benachrichtigte aber nur die eigene Station. Ein Handy in einer anderen Station zeigte dann weiter seine abgelaufene Aufgabe, bis zufällig jemand in seiner Station etwas bediente. Jetzt werden alle betroffenen Stationen benachrichtigt, und ein Handy, das „Zeit abgelaufen“ meldet, bekommt immer den aktuellen Stand zurück.
 
 ### Tests
@@ -410,6 +414,7 @@ Der Server entscheidet über alles: welche Elemente auf welchem Handy liegen, we
 node --test tests/room.test.mjs     # Regeln, Inhalte und Raum-Logik
 node --test tests/push.test.mjs     # Zufallsspiel in allen Schwierigkeiten: Zeigt jedes Handy nach jeder Aktion den richtigen Stand?
 node --test tests/protokoll.test.mjs  # Protokoll, Export, Auswertung (erkennt fehlende Benachrichtigungen)
+node --test tests/helfer.test.mjs   # Failsafe: Helfer für Personen, die nicht mitspielen; nie bei aktiven; Kennenlernen
 node tests/e2e.mjs                  # Browser-Durchlauf (Playwright), Bildschirmfotos in tests/ergebnisse/
 node tests/testlauf.mjs             # Testlauf allein: Beamer, Testansicht mit 3 Computer-Mitspielern, ein Handy
 node tests/sehrleicht.mjs           # „Sehr leicht“: Voreinstellungen, Kennenlernen, Anweisungen nacheinander

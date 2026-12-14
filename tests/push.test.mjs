@@ -11,13 +11,13 @@ const I = inhalte();
 
 function raum(seed) {
   let t = 1_000_000, saved = null;
-  const conns = [];
+  const conns = [], log = [];
   const logic = new RoomLogic({
     load: async () => saved, save: async s => { saved = structuredClone(s); }, wipe: async () => { saved = null; },
-    conns: () => conns, setMeta: (c, m) => { c.meta = m; }, now: () => t, random: rng(seed),
+    conns: () => conns, setMeta: (c, m) => { c.meta = m; }, now: () => t, random: rng(seed), protokoll: e => log.push(e),
   });
   const conn = (pid) => { const c = { pid, meta: {}, ws: {}, letzte: null, send(o) { if (o.t === 'you') this.letzte = o; }, sendRaw() {}, close() {} }; conns.push(c); return c; };
-  return { logic, conn, conns, vor: ms => { t += ms; }, jetzt: () => t };
+  return { logic, conn, conns, log, vor: ms => { t += ms; }, jetzt: () => t };
 }
 
 // Was das Handy anzeigt (ohne Uhrzeit; Platzierungen zeigt das Handy erst in der Übergabe)
@@ -37,7 +37,7 @@ function unterschied(a, b, pfad = '') {
   return [...k].flatMap(x => unterschied(a[x], b[x], pfad ? pfad + '.' + x : x)).slice(0, 4);
 }
 
-async function zufallsspiel(seed, schwierigkeit, n = 9) {
+async function zufallsspiel(seed, schwierigkeit, n = 9, passiv = 0, dauer = 60) {
   const R = raum(seed), zufall = rng(seed * 31 + 7);
   const pick = (a) => a[Math.floor(zufall() * a.length)];
   const msg = (c, o) => R.logic.message(c, JSON.stringify(o));
@@ -50,7 +50,7 @@ async function zufallsspiel(seed, schwierigkeit, n = 9) {
     await msg(c, { t: 'join', first: 'Name' + 'abcdefghijklmnop'[i], initial: 'K' });
     spieler.push(c);
   }
-  await msg(T, { t: 'teams-bilden', cfg: { groesse: 3, dauer: 60, schwierigkeit, anweisungen: 'steigend', stoerungen: 'an', wahl: 'zufall' } });
+  await msg(T, { t: 'teams-bilden', cfg: { groesse: 3, dauer, schwierigkeit, anweisungen: 'steigend', stoerungen: 'an', wahl: 'zufall' } });
   const fehler = new Map();   // Art des Fehlers → erstes Beispiel
   let schritte = 0, letzterTick = 0;
   const offline = new Set(), gemeldet = new Set();
@@ -89,6 +89,7 @@ async function zufallsspiel(seed, schwierigkeit, n = 9) {
         continue;
       }
       const c = pick(spieler.filter(s => !offline.has(s.pid)));
+      if (spieler.indexOf(c) < passiv) continue;   // diese Person spielt nicht mit (Failsafe-Helfer)
       const y = c.letzte;
       if (!y || y.phase !== 'schicht' || !y.pult) continue;
       schritte++;
@@ -107,7 +108,7 @@ async function zufallsspiel(seed, schwierigkeit, n = 9) {
     if (R.logic.s.phase === 'schicht') { await msg(T, { t: 'schicht-ende', nr: R.logic.s.spiel.nr }); }
     await pruefen('Schichtende');
   }
-  return { fehler, schritte };
+  return { fehler, schritte, helfer: R.log ? R.log.filter(e => e.erg === 'treffer' && e.helfer).length : 0 };
 }
 
 for (const schwierigkeit of Object.keys(SCHWIERIGKEIT)) {
@@ -123,3 +124,15 @@ for (const schwierigkeit of Object.keys(SCHWIERIGKEIT)) {
     assert.deepEqual([...alle.entries()].map(([was, b]) => was + ' (seed ' + b.seed + ': ' + b.unterschied.join(', ') + ')'), [], 'veraltete Handys nach diesen Aktionen');
   });
 }
+
+test('Alle Handys bleiben aktuell – auch wenn zwei Personen nicht mitspielen und der Helfer übernimmt', async () => {
+  const alle = new Map();
+  let helfer = 0;
+  for (const schwierigkeit of Object.keys(SCHWIERIGKEIT)) for (const seed of [6, 7]) {
+    const r = await zufallsspiel(seed, schwierigkeit, 9, 2, 150);
+    helfer += r.helfer;
+    for (const [was, bsp] of r.fehler) if (!alle.has(was)) alle.set(was, { seed, schwierigkeit, ...bsp });
+  }
+  assert.deepEqual([...alle.entries()].map(([was, b]) => was + ' (' + b.schwierigkeit + ', seed ' + b.seed + ': ' + b.unterschied.join(', ') + ')'), [], 'veraltete Handys nach diesen Aktionen');
+  assert.ok(helfer > 0, 'der Helfer hat übernommen');
+});
