@@ -354,6 +354,7 @@ Die Themen der Patientenedukation stehen einmal oben in der Liste `EDU_THEMEN` u
 - Im Browser der Handys speichert die Seite eine zufällige Geräte-Kennung und den zuletzt eingegebenen Namen. Die Übungsseite speichert nur die eigenen Rekorde im Browser. Die Handys sehen die Geräte-Kennungen der anderen nicht.
 - Schriften, Grafiken und Programmbibliotheken liegen im Projekt selbst. Die Seiten laden nichts von Google oder anderen Drittanbietern nach.
 - Cloudflare ist ein US-Anbieter. Stimme den Einsatz am besten kurz mit der Schulleitung oder dem Datenschutzbeauftragten ab.
+- **Protokoll zur Fehlersuche** (seit 14.12.2026): Der Klassenraum schreibt mit, was im Spiel passiert (Klicks, Aufgaben, Verbindungen der Handys mit Gerätetyp wie „Android 13 Chrome 120“, Aktionen der Lehrkraft). Es liegt im selben Speicher, wird mit den übrigen Daten gelöscht und kann nur mit dem Beamer-Laptop heruntergeladen werden (Schlüssel der Sitzung).
 
 ## Kosten
 
@@ -390,13 +391,25 @@ Voraussetzung: Handys und Laptop sind im selben WLAN, und das WLAN erlaubt Verbi
 | `src/room.js` | Raum-Logik einer Klasse (unabhängig vom Server) |
 | `src/worker.js` | Cloudflare Worker und Durable Object (ein Raum je Code) |
 | `server/local.mjs` | Lokaler Server ohne Zusatzpakete |
+| `src/protokoll.js` | Protokoll zur Fehlersuche (Speicher in Blöcken, Gerätetyp, Export) |
+| `werkzeuge/protokoll_lesen.mjs` | Protokoll auswerten (Auffälligkeiten, Übersicht, Zeitleiste) |
 
 Der Server entscheidet über alles: welche Elemente auf welchem Handy liegen, welche Aufgaben es gibt und ob ein Knopfdruck ein Treffer war. Ein Element ist nie Ziel von zwei Aufgaben gleichzeitig, und Schalter, Stufen und Schieberegler müssen sich bei einer Aufgabe immer ändern. Ob lange genug gehalten oder im richtigen Takt gedrückt wurde, prüft das Handy. Erst dann meldet es dem Server die Aktion. Die Handys bekommen die Lösung einer Aufgabe nicht mitgeschickt (nur den Tipp bei Situationen).
+
+### Fehlersuche (seit 14.12.2026)
+
+**Protokoll herunterladen:** Am Beamer **Sitzung → „📋 Protokoll herunterladen (Fehlersuche)“** – am besten direkt nach der Stunde, bevor die Sitzung gelöscht wird. Die Datei `Stationsteam-Protokoll_CODE_JJJJ-MM-TT_HHMM.json` enthält jeden Klick (Treffer, Fehlgriff, nicht gezählt mit Grund), jede neue und jede verpasste Aufgabe, Verbindungen und Gerätetyp der Handys, Aktionen der Lehrkraft und **welche Handys wann einen neuen Stand bekommen haben**. Dazu Namen und Spielstand (ohne Schlüssel).
+
+**Lesbar machen:** `node werkzeuge/protokoll_lesen.mjs Stationsteam-Protokoll_….json` zeigt Auffälligkeiten (z. B. „hat von der neuen Aufgabe nichts erfahren“, „Element bedient, das nicht mehr auf dem Pult war“, lange ohne Aufgabe, häufige Verbindungsabbrüche), dazu je Station und Person eine Übersicht. Mit `--zeitleiste` (und `--station 0`, `--schicht 1`) kommt die Zeitleiste dazu.
+
+**Behobener Fehler (14.12.2026):** Verband sich während einer Schicht ein Handy neu (Entsperren, WLAN-Wackler), räumte der Server die abgelaufenen Aufgaben **aller** Stationen auf, benachrichtigte aber nur die eigene Station. Ein Handy in einer anderen Station zeigte dann weiter seine abgelaufene Aufgabe, bis zufällig jemand in seiner Station etwas bediente. Jetzt werden alle betroffenen Stationen benachrichtigt, und ein Handy, das „Zeit abgelaufen“ meldet, bekommt immer den aktuellen Stand zurück.
 
 ### Tests
 
 ```
 node --test tests/room.test.mjs     # Regeln, Inhalte und Raum-Logik
+node --test tests/push.test.mjs     # Zufallsspiel in allen Schwierigkeiten: Zeigt jedes Handy nach jeder Aktion den richtigen Stand?
+node --test tests/protokoll.test.mjs  # Protokoll, Export, Auswertung (erkennt fehlende Benachrichtigungen)
 node tests/e2e.mjs                  # Browser-Durchlauf (Playwright), Bildschirmfotos in tests/ergebnisse/
 node tests/testlauf.mjs             # Testlauf allein: Beamer, Testansicht mit 3 Computer-Mitspielern, ein Handy
 node tests/sehrleicht.mjs           # „Sehr leicht“: Voreinstellungen, Kennenlernen, Anweisungen nacheinander

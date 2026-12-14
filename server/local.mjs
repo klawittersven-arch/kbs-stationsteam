@@ -8,6 +8,8 @@ import crypto from 'node:crypto';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { RoomLogic } from '../src/room.js';
+import { exportieren, kurzGeraet } from '../src/protokoll.js';
+import { stationName } from '../public/js/regeln.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const PORT = Number(process.env.PORT) || 8787;
@@ -85,7 +87,9 @@ function room(code) {
   if (!r) {
     const conns = new Set();
     let saved = null;
+    const log = [];   // Protokoll zur Fehlersuche (nur im Arbeitsspeicher)
     const logic = new RoomLogic({
+      protokoll: e => { if (log.length < 60000) log.push(e); },
       load: async () => saved,
       save: async s => { saved = JSON.parse(JSON.stringify(s)); },
       wipe: async () => { saved = null; rooms.delete(code); },
@@ -93,13 +97,23 @@ function room(code) {
       setMeta: (conn, meta) => { conn.meta = meta; },
       now: () => Date.now(),
     });
-    r = { logic, conns, queue: Promise.resolve() };
+    r = { logic, conns, log, queue: Promise.resolve() };
     rooms.set(code, r);
   }
   return r;
 }
 
-const server = http.createServer((req, res) => serveStatic(req, res));
+const server = http.createServer((req, res) => {
+  // Protokoll herunterladen (nur mit dem Schlüssel des Beamers)
+  const u = new URL(req.url, 'http://x'), pm = u.pathname.match(/^\/protokoll\/([A-Z0-9]{5})$/);
+  if (pm) {
+    const r = rooms.get(pm[1]), s = r && r.logic.s;
+    const ok = s && s.teacherKey && u.searchParams.get('key') === s.teacherKey;
+    res.writeHead(ok ? 200 : 403, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+    return res.end(JSON.stringify(ok ? exportieren(s, r.log, stationName, Date.now()) : { ok: false, grund: 'schluessel' }));
+  }
+  return serveStatic(req, res);
+});
 server.on('upgrade', (req, socket) => {
   const url = new URL(req.url, 'http://x');
   const m = url.pathname.match(/^\/ws\/([A-Z0-9]{5})$/);
@@ -110,7 +124,7 @@ server.on('upgrade', (req, socket) => {
   r.conns.add(conn);
   // Nachrichten eines Raums nacheinander abarbeiten (wie im Durable Object)
   const run = fn => { r.queue = r.queue.then(fn).catch(e => console.error(e)); };
-  const q = Object.fromEntries(url.searchParams); q.code = m[1];
+  const q = Object.fromEntries(url.searchParams); q.code = m[1]; q.geraet = kurzGeraet(req.headers['user-agent']);
   run(() => r.logic.open(conn, q));
   ws.onmessage = text => { if (text === 'ping') { ws.send('pong'); return; } run(() => r.logic.message(conn, text)); };
   ws.onclose = () => run(async () => { r.conns.delete(conn); await r.logic.close(conn); });

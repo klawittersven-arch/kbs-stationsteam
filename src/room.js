@@ -110,6 +110,18 @@ export class RoomLogic {
    */
   constructor(io) { this.io = io; this.s = null; this.r = io.random || Math.random; }
 
+  // ---------- Protokoll (Fehlersuche): Der Adapter speichert die Einträge (io.protokoll ist freiwillig)
+  notieren(e) {
+    const f = this.io.protokoll;
+    if (!f) return;
+    try { f({ t: this.io.now(), ...e }); } catch (x) { /* Protokoll darf das Spiel nie stören */ }
+  }
+  // Einem Handy seinen Stand schicken (und im Protokoll vermerken)
+  sendYou(conn, pid, grund) {
+    conn.send(this.youMsg(pid));
+    this.notieren({ push: 'einzeln', an: [pid], grund });
+  }
+
   async state(code) {
     if (!this.s) this.s = (await this.io.load()) || freshState(code);
     return this.s;
@@ -126,18 +138,20 @@ export class RoomLogic {
       if (!s.teacherKey) { s.teacherKey = key; s.created = this.io.now(); await this.persist(); }
       else if (s.teacherKey !== key) return this.reject(conn, 'code-taken');
       this.io.setMeta(conn, { role: 'teacher' });
+      this.notieren({ verbindung: 'beamer' });
       conn.send(this.roomMsg());
     } else {
       const pid = String(q.pid || '');
       if (!/^[a-z0-9]{8,24}$/.test(pid)) return this.reject(conn, 'bad-pid');
       if (!s.teacherKey) return this.reject(conn, 'no-room');
       this.io.setMeta(conn, { role: 'player', pid });
+      this.notieren({ pid, verbindung: 'auf', geraet: q.geraet ? String(q.geraet).slice(0, 40) : undefined });
       // Wieder da (z. B. nach dem Neuladen): eine neue Aufgabe bekommen
       const p = s.players[pid];
       const ch = p && s.phase === 'schicht' ? this.sweep(s) : new Set();
       if (ch.size) await this.persist();
       if (ch.has('alle')) return this.pushAll();
-      conn.send(this.youMsg(pid));
+      this.sendYou(conn, pid, 'verbunden');
       if (p && p.team >= 0) this.pushTeam(s.teams[p.team], pid);
       // Hat das Aufräumen (sweep) bei anderen Stationen Aufgaben ersetzt, müssen auch deren Handys das erfahren
       for (const i of ch) if (!p || i !== p.team) this.pushTeam(s.teams[i]);
@@ -145,12 +159,14 @@ export class RoomLogic {
     }
   }
   reject(conn, why) {
+    this.notieren({ verbindung: 'abgelehnt', grund: why });
     try { conn.send({ t: 'error', why }); conn.close(4001, why); } catch (e) {}
   }
   async close(conn) {
     const m = conn.meta || {};
-    if (m.role !== 'player') return;
+    if (m.role !== 'player') { if (m.role === 'teacher') this.notieren({ verbindung: 'beamer-zu' }); return; }
     const s = await this.state();
+    this.notieren({ pid: m.pid, verbindung: 'zu' });
     this.closing = conn.ws;
     try {
       const p = s.players[m.pid];
@@ -172,6 +188,14 @@ export class RoomLogic {
   }
 
   async teacherMsg(conn, msg, s) {
+    if (msg.t !== 'tick') {
+      const e = { lehrer: String(msg.t).slice(0, 20) };
+      if (msg.pid) e.pid = String(msg.pid).slice(0, 24);
+      if (msg.team != null) e.team = msg.team;
+      if (msg.modus) e.modus = String(msg.modus).slice(0, 10);
+      if (msg.cfg && typeof msg.cfg === 'object') e.cfg = cleanCfg(msg.cfg, s.cfg);
+      this.notieren(e);
+    }
     switch (msg.t) {
       case 'cfg': {
         s.cfg = cleanCfg(msg.cfg, s.cfg);
@@ -288,6 +312,7 @@ export class RoomLogic {
     const now = this.io.now();
     // Die Testansicht zeigt die Handys der Computer-Mitspieler nur an
     if (s.players[pid] && s.players[pid].bot && msg.t !== 'zeit') return;
+    if (['join', 'leave', 'waehle', 'kennen', 'ereignis'].includes(msg.t)) this.notieren({ pid, spieler: msg.t, team: msg.t === 'waehle' ? msg.team : undefined });
     switch (msg.t) {
       case 'join': {
         const name = cleanName(msg.first, msg.initial);
@@ -303,6 +328,7 @@ export class RoomLogic {
           pid = gleich; p = s.players[pid];
           this.io.setMeta(conn, { ...(conn.meta || {}), role: 'player', pid });
           conn.send({ t: 'adopt', pid });
+          this.notieren({ pid, spieler: 'adopt' });
         }
         if (!p) {
           if (s.order.length >= MAX_PLAYERS) return conn.send({ t: 'error', why: 'full' });
@@ -318,7 +344,7 @@ export class RoomLogic {
           }
         }
         await this.persist();
-        conn.send(this.youMsg(pid));
+        this.sendYou(conn, pid, 'angemeldet');
         if (p.team >= 0) this.pushTeam(s.teams[p.team], pid);
         this.pushTeachers(); return;
       }
@@ -329,7 +355,7 @@ export class RoomLogic {
         const ti = p.team;
         this.ausTeam(s, pid);
         delete s.players[pid]; s.order = s.order.filter(x => x !== pid);
-        await this.persist(); conn.send(this.youMsg(pid));
+        await this.persist(); this.sendYou(conn, pid, 'abgemeldet');
         if (s.phase === 'wahl') this.pushAll();
         else { if (ti >= 0) this.pushTeam(s.teams[ti]); this.pushTeachers(); }
         return;
@@ -340,14 +366,14 @@ export class RoomLogic {
         const ti = int(msg.team, 0, s.teams.length - 1, -1); if (ti < 0 || p.team === ti) return;
         const spaeter = s.teamModus === 'selbst' && p.team < 0 && ['teams', 'schicht', 'uebergabe', 'ende'].includes(s.phase);
         if (s.phase !== 'wahl' && !spaeter) return;
-        if (this.voll(s, ti)) { conn.send({ t: 'error', why: 'voll' }); conn.send(this.youMsg(pid)); return; }
+        if (this.voll(s, ti)) { conn.send({ t: 'error', why: 'voll' }); this.sendYou(conn, pid, 'voll'); return; }
         this.ausTeam(s, pid); this.inTeam(s, pid, ti);
         p.zugeteilt = false;
         await this.persist(); this.pushAll(); return;
       }
       case 'tun': {
         const r = this.tun(s, pid, msg.c, msg.w, msg.nr);
-        if (!r) return;
+        if (!r) { this.notieren({ pid, tun: String(msg.c || '').slice(0, 30), w: msg.w, erg: 'ignoriert', grund: this.warumIgnoriert(s, pid, msg.c, msg.w, msg.nr) }); return; }
         if (r.tat) conn.send(r.tat);
         await this.persist();
         if (r.ch.has('alle') || s.phase !== 'schicht') { this.pushAll(); return; }
@@ -378,13 +404,14 @@ export class RoomLogic {
         if (s.phase === 'wahl') return this.wahlEnde(s);
         if (s.phase !== 'schicht' || !s.spiel || msg.nr !== s.spiel.nr) return;
         const ch = this.sweep(s);
+        this.notieren({ pid, zeit: ch.size ? [...ch] : 'nichts' });
         // Schon aufgeräumt (z. B. vom Takt des Beamers)? Dann bekommt dieses Handy trotzdem den aktuellen Stand –
         // falls ihm eine Nachricht gefehlt hat, hängt es so nicht.
-        if (!ch.size) { conn.send(this.youMsg(pid)); return; }
+        if (!ch.size) { this.sendYou(conn, pid, 'zeit'); return; }
         await this.persist();
         if (ch.has('alle')) this.pushAll(); else { for (const i of ch) this.pushTeam(s.teams[i]); this.pushTeachers(); }
         const p = s.players[pid];
-        if (!ch.has('alle') && !(p && ch.has(p.team))) conn.send(this.youMsg(pid));
+        if (!ch.has('alle') && !(p && ch.has(p.team))) this.sendYou(conn, pid, 'zeit');
         return;
       }
     }
@@ -413,6 +440,7 @@ export class RoomLogic {
     let tat;
     if (holder) {
       const a = t.run.auf[holder], h = s.players[holder];
+      this.notieren({ pid, tun: id, w, erg: 'treffer', team: p.team, fuer: holder, aufgabe: a.id, bot: p.bot ? 1 : undefined });
       t.punkte[k] += PUNKTE_TREFFER; t.ok[k]++;
       p.st.tr++; p.sum.tr++; h.st.ok++; h.sum.ok++;
       if (a.sid && s.stat[a.sid]) s.stat[a.sid].ok[k]++;
@@ -427,14 +455,33 @@ export class RoomLogic {
       t.punkte[k] += PUNKTE_FEHLGRIFF; t.fg[k]++;
       p.st.fg++; p.sum.fg++;
       tat = { t: 'tat', nr: sp.nr, c: id, w, ok: false };
+      this.notieren({ pid, tun: id, w, erg: 'fehlgriff', team: p.team, offen: Object.values(t.run.auf).filter(Boolean).map(x => x.id), bot: p.bot ? 1 : undefined });
     }
     return { t, ch, tat };
+  }
+
+  // Für das Protokoll: Warum hat tun() einen Klick nicht gezählt?
+  warumIgnoriert(s, pid, cid, wert, nr) {
+    const sp = s.spiel, p = s.players[pid], now = this.io.now();
+    if (!p) return 'unbekannt';
+    if (s.phase !== 'schicht' || !sp || !sp.open) return 'keine-schicht';
+    if (nr !== sp.nr) return 'alte-schicht';
+    if (now < sp.startAt - 300) return 'zu-frueh';
+    if (now > sp.endAt + GNADE) return 'zu-spaet';
+    const t = s.teams[p.team];
+    if (!t || !t.run) return 'keine-station';
+    const id = String(cid || '');
+    if (!(t.run.pult[pid] || []).includes(id)) return 'nicht-auf-pult';   // Handy zeigt ein altes Pult?
+    const c = inhalte().byId.get(id);
+    if (c && hatZustand(c) && t.run.zustand[id] === Number(wert)) return 'steht-schon-so';
+    return 'ungueltig';
   }
 
   // Beim Ereignis mitgemacht. Hat es die ganze Station geschafft: Bonus. Rückgabe: die Station
   ereignisTun(s, pid, e) {
     const sp = s.spiel, p = s.players[pid], now = this.io.now();
     e.done[pid] = now;
+    this.notieren({ pid, ereignisMit: e.eid, team: p.team });
     const t = s.teams[p.team], ti = p.team, on = this.online(), k = sp.k;
     const pflicht = t.pids.filter(x => on.has(x) || e.done[x]);
     if (!e.bonus[ti] && pflicht.length && pflicht.every(x => e.done[x])) {
@@ -683,6 +730,7 @@ export class RoomLogic {
       for (const t of s.teams) if (t.run) t.run.stoer = this.stoerPlan(s, t);
     }
     // Hat niemand neue Knöpfe, geht es gleich los
+    this.notieren({ schicht: k, nr: sp.nr, startAt: sp.startAt, endAt: sp.endAt, kennen: !!sp.kennen, schwierigkeit: cfg.schwierigkeit, dauer: cfg.dauer, anweisungen: cfg.anweisungen, stoerungen: cfg.stoerungen, stationen: s.teams.map(t => t.pids.slice()) });
     if (sp.kennen && this.alleKennen(s)) this.kennenEnde(s);
     s.phase = 'schicht';
   }
@@ -730,6 +778,7 @@ export class RoomLogic {
     const sp = s.spiel, now = this.io.now();
     if (!sp || !sp.kennen || !sp.kennen.aktiv) return;
     sp.kennen.aktiv = false;
+    this.notieren({ kennenEnde: sp.nr });
     const vorher = sp.startAt;
     sp.startAt = Math.min(sp.startAt, now + VORLAUF_START);
     sp.endAt = sp.startAt + sp.dauer * 1000;
@@ -773,6 +822,7 @@ export class RoomLogic {
     });
     run.auf[pid] = a;
     if (!a) return;
+    this.notieren({ team: s.teams.indexOf(t), pid, aufgabe: a.id, art: a.art, text: a.text, ziele: a.ziele, startAt: a.startAt, endAt: a.endAt, online: on.has(pid) });
     run.letzte[pid] = a.ziele[0][0];
     if (a.sid) {
       run.kuerzlich.push(a.sid);
@@ -800,6 +850,7 @@ export class RoomLogic {
     for (const e of sp.ereignisse || []) {
       if (e.aktiv || now < e.at) continue;
       e.aktiv = true;
+      this.notieren({ ereignis: e.eid, art: e.art });
       const plus = Math.max(0, e.endAt - now) + 800;
       for (const t of s.teams) if (t.run) for (const a of Object.values(t.run.auf)) if (a && a.endAt > now - GNADE) a.endAt += plus;
       ch.add('alle');
@@ -811,6 +862,7 @@ export class RoomLogic {
         if (!p) continue;
         if (a && now > a.endAt + GNADE) {
           t.vp[k]++; p.st.vp++; p.sum.vp++;
+          this.notieren({ team: i, pid, verpasst: a.id });
           if (a.sid) {
             if (s.stat[a.sid]) s.stat[a.sid].vp[k]++;
             if (!run.verpasst.some(v => v.sid === a.sid)) run.verpasst.push({ sid: a.sid, text: a.text, loesung: a.tipp });
@@ -835,6 +887,7 @@ export class RoomLogic {
     const sp = s.spiel;
     if (!sp || !sp.open) return;
     sp.open = false; sp.endedAt = this.io.now();
+    this.notieren({ schichtEnde: sp.k, nr: sp.nr });
     for (const t of s.teams) if (t.run) for (const pid of Object.keys(t.run.auf)) t.run.auf[pid] = null;
     s.phase = sp.k >= 2 ? 'ende' : 'uebergabe';
   }
@@ -936,12 +989,15 @@ export class RoomLogic {
   }
   pushTeam(t, ohne) {
     if (!this.s || !t) return;
-    const set = new Set(t.pids);
-    for (const c of this.io.conns()) { const m = c.meta || {}; if (m.role === 'player' && set.has(m.pid) && m.pid !== ohne) c.send(this.youMsg(m.pid)); }
+    const set = new Set(t.pids), an = [];
+    for (const c of this.io.conns()) { const m = c.meta || {}; if (m.role === 'player' && set.has(m.pid) && m.pid !== ohne) { c.send(this.youMsg(m.pid)); an.push(m.pid); } }
+    this.notieren({ push: this.s.teams.indexOf(t), an });
   }
   pushPlayers() {
     if (!this.s) return;
-    for (const c of this.io.conns()) { const m = c.meta || {}; if (m.role === 'player') c.send(this.youMsg(m.pid)); }
+    const an = [];
+    for (const c of this.io.conns()) { const m = c.meta || {}; if (m.role === 'player') { c.send(this.youMsg(m.pid)); an.push(m.pid); } }
+    this.notieren({ push: 'alle', an });
   }
   pushAll() { this.pushTeachers(); this.pushPlayers(); }
 }

@@ -60,6 +60,23 @@ const cpu = (p, html) => p.bot ? `<span class="cpuico" title="Computer-Mitspiele
 $('#btnDlgClose').onclick = () => { $('#dlg').hidden = true; };
 $('#btnNewSess').onclick = () => { $('#dlg').hidden = true; newSession(); };
 $('#btnWipe').onclick = () => { $('#dlg').hidden = true; send({ t: 'wipe' }); setTimeout(newSession, 600); };
+// Protokoll zur Fehlersuche: alle Klicks, Aufgaben, Verbindungen und Benachrichtigungen dieser Sitzung als Datei
+$('#btnProtokoll').onclick = async () => {
+  const b = $('#btnProtokoll'), alt = '📋 Protokoll herunterladen (Fehlersuche)';
+  b.textContent = '⏳ Protokoll wird geladen …';
+  try {
+    const r = await fetch('/protokoll/' + sess.code + '?key=' + encodeURIComponent(sess.key), { cache: 'no-store' });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.grund || 'Fehler');
+    const z = new Date(), zwei = n => String(n).padStart(2, '0');
+    const datei = 'Stationsteam-Protokoll_' + sess.code + '_' + z.getFullYear() + '-' + zwei(z.getMonth() + 1) + '-' + zwei(z.getDate()) + '_' + zwei(z.getHours()) + zwei(z.getMinutes()) + '.json';
+    const url = URL.createObjectURL(new Blob([JSON.stringify(d)], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = datei; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    b.textContent = '✅ Gespeichert (' + d.eintraege.length + ' Einträge)';
+  } catch (e) { b.textContent = '⚠️ Nicht geladen (' + e.message + ') – nochmal klicken'; }
+  setTimeout(() => { b.textContent = alt; }, 6000);
+};
 
 let toastT = 0;
 function toast(t) { toastEl.textContent = t; toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { toastEl.hidden = true; }, 4500); }
